@@ -1,0 +1,128 @@
+.root {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  overflow: hidden;
+  color: #dce7f2;
+  background: radial-gradient(ellipse at 50% 39%, #172434 0%, #0e1722 50%, #0a1018 100%);
+}
+.compact { min-height: 245px; }
+.stage { position: absolute; inset: 0; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.projection { position: absolute; inset: 0; cursor: crosshair; }
+.pinned { position: fixed; inset: 0; z-index: 100; width: 100vw; height: 100dvh; }
+.root:fullscreen { height: 100%; }
+.top, .bottom, .edit {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  pointer-events: none;
+}
+.top { inset: 11px 11px auto; justify-content: space-between; flex-wrap: wrap; }
+.edit { left: 11px; top: 54px; }
+.bottom { inset: auto 11px 11px; align-items: flex-end; justify-content: space-between; }
+.toolGroup {
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  border: 1px solid #34475d;
+  border-radius: 7px;
+  padding: 3px;
+  background: #0d1521f7;
+  box-shadow: 0 4px 14px #080c1655;
+}
+.toolGroup button {
+  min-height: 29px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: transparent;
+  font: 500 11px/1.1 var(--font-sans, system-ui);
+  color: #a8b8ca;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: border-color 140ms, color 140ms, background-color 140ms;
+}
+.toolGroup button:hover { background: #1b2a3a; color: #eef6ff; }
+.toolGroup button[aria-pressed="true"] { background: #1d3143; border-color: #3c586e; color: #d4f3ff; }
+.toolGroup button:focus-visible { outline: 2px solid #82dcf8; outline-offset: 2px; }
+.toolGroup button:disabled { cursor: default; opacity: .6; }
+.toolGroup button.icon, .toolGroup button.toggle { min-width: 29px; padding: 0; }
+.legend {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 11px;
+  padding: 6px 8px;
+  background: #0d1521f0;
+  border: 1px solid #2b3c50;
+  border-radius: 6px;
+  color: #b3c1d2;
+  font: 500 10px/1.1 var(--font-sans, system-ui);
+}
+.legend:empty { display: none; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.legend span b { font: inherit; color: #9ce2f1; }
+.legend i { display: inline-block; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; }
+.legend i.solid, .legend i.dashed { width: 13px; height: 0; border-radius: 0; border-top: 2px solid currentColor; }
+.legend i.dashed { border-top-style: dashed; }
+.units, .projectionLabel {
+  white-space: nowrap;
+  color: #b3c1d2;
+  font: 500 10px/1.15 var(--font-mono, monospace);
+  letter-spacing: .024em;
+  border: 1px solid #2b3c50;
+  border-radius: 5px;
+  background: #0d1521f7;
+  padding: 5px 6px;
+}
+.units b { color: #8cddf1; font: inherit; padding-left: 3px; }
+.projectionLabel { position: absolute; bottom: 43px; right: 11px; pointer-events: none; }
+.axis, .endpoint, .clearance {
+  display: block;
+  white-space: nowrap;
+  font: 600 10px/1.1 var(--font-mono, monospace);
+  letter-spacing: .04em;
+}
+.axis { position: absolute; padding: 2px 4px; border-radius: 2px; background: #0a1018d8; transform: translate(3px, -4px); }
+.labelLayer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.endpoint {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 3px 5px;
+  text-transform: uppercase;
+  border-radius: 3px;
+  background: #0d1521f0;
+}
+.clearance {
+  color: #fae9a3;
+  padding: 4px 5px;
+  border-radius: 3px;
+  background: #261f13;
+  position: absolute;
+  transform: translate(-50%, 15px);
+}
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (pointer: coarse) {
+  .toolGroup button { min-height: 36px; }
+  .toolGroup button.icon, .toolGroup button.toggle { min-width: 34px; }
+}
+@media (max-width: 520px) {
+  .top { inset: 7px 7px auto; gap: 4px; }
+  .edit { top: 95px; left: 7px; }
+  .bottom { inset: auto 7px 7px; gap: 5px; }
+  .legend { gap: 4px 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolGroup button { transition: none; }
+}

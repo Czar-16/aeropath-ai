@@ -50,7 +50,7 @@ export function compilePlan(scene: StudioScene, decision: ResultStatusDecision, 
   trace.record("decision", { status: decision.status, attempts, routes: routes.length, recommended: decision.recommendedRouteId });
   return {
     format: "aeropath.result" as const, version: 1 as const, scene, status: decision.status, attempts, routes,
-    recommended: decision.recommendedRouteId, explanation: explainDecision(decision, scene),
+    recommended: decision.recommendedRouteId, explanation: explainDecision(decision, scene, true),
     proof: feasibility.status === "proven_infeasible" ? feasibility : null,
     shortfall: "shortfall" in decision ? decision.shortfall : null,
     searchSamples: trace.searchSamples, events: trace.events,
