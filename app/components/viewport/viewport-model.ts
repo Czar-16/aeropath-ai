@@ -1,4 +1,5 @@
 import type { StudioScene } from "../../../src/studio/contracts.ts";
+import { distance3D, interpolatePoint } from "../../../src/geometry.ts";
 import type { Aabb, Point3 } from "../../../src/geometry.ts";
 import type { Plan } from "../../../src/studio/plan.ts";
 
@@ -31,6 +32,8 @@ export function createCameraSync() {
 export type CameraSync = ReturnType<typeof createCameraSync>;
 
 export type TransformMode = "translate" | "scale";
+export type DisplayMode = "playground" | "technical";
+export type PlaybackPose = { point: Point3; direction: Point3 };
 export type CameraCommand = { id: number; fit: number; zoom: number; kind: "in" | "out" | "fit" };
 
 export interface ViewportProps {
@@ -42,7 +45,12 @@ export interface ViewportProps {
   proof?: Plan["proof"];
   explored?: readonly Point3[];
   draft?: { points: readonly Point3[]; invalidSegments: readonly number[] };
-  playback?: Point3 | null;
+  playback?: Point3 | PlaybackPose | null;
+  displayMode?: DisplayMode;
+  defaultDisplayMode?: DisplayMode;
+  onDisplayModeChange?: (mode: DisplayMode) => void;
+  presentation?: boolean;
+  previewFlight?: boolean;
   showClearance?: boolean;
   selection?: string | null;
   onSelectObstacle?: (id: string) => void;
@@ -58,22 +66,42 @@ export type CanvasSceneProps = ViewportProps & {
   view: View;
   command: CameraCommand;
   transform: TransformMode;
+  displayMode: DisplayMode;
 };
 
 export const viewportColors = {
-  background: "#0a1018",
-  grid: "#1b2c3e",
-  majorGrid: "#293e53",
-  boundary: "#354e65",
-  start: "#7ae9ba",
-  goal: "#ff9f77",
-  draft: "#c1b0f3",
-  invalid: "#ff737e",
-  proof: "#ff737e",
-  clearance: "#fae9a3",
-  search: "#72bad7",
-  ranks: ["#5edcf4", "#f6ad72", "#a7a7ff"],
+  background: "#ebeff7",
+  grid: "#c8d2e1",
+  majorGrid: "#a6b7cf",
+  boundary: "#6b7d9b",
+  start: "#27674c",
+  goal: "#b74327",
+  draft: "#7850b4",
+  invalid: "#bc3542",
+  proof: "#bc3542",
+  clearance: "#916000",
+  search: "#795caa",
+  ranks: ["#3656dc", "#784bb4", "#a85a15"],
 } as const;
+
+export function routePlaybackPose(waypoints: readonly Point3[], length: number, fraction: number): PlaybackPose {
+  let remaining = Math.max(0, Math.min(1, fraction)) * length;
+  let direction: Point3 = [1, 0, 0];
+  for (let index = 1; index < waypoints.length; index++) {
+    const start = waypoints[index - 1];
+    const end = waypoints[index];
+    const distance = distance3D(start, end);
+    if (distance === 0) continue;
+    direction = [(end[0] - start[0]) / distance, (end[1] - start[1]) / distance, (end[2] - start[2]) / distance];
+    if (remaining < distance) return { point: interpolatePoint(start, end, remaining / distance), direction };
+    remaining -= distance;
+  }
+  return { point: waypoints.at(-1) ?? [0, 0, 0], direction };
+}
+
+export function playbackPose(playback: NonNullable<ViewportProps["playback"]>): PlaybackPose {
+  return "point" in playback ? playback : { point: playback, direction: [1, 0, 0] };
+}
 
 export function routeColor(rank: number) {
   return viewportColors.ranks[rank - 1] ?? viewportColors.ranks[0];

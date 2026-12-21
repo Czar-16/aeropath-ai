@@ -6,7 +6,7 @@ import styles from "./world-illustration.module.css";
 type Point2 = readonly [number, number];
 type Tone = readonly [top: string, front: string, end: string];
 type WorldStyle = { field: string; land: Tone; buildings: readonly Tone[] };
-type IllustratedPath = { points: readonly Point3[]; color: string; dashed?: boolean; muted?: boolean };
+export type IllustratedPath = { points: readonly Point3[]; color: string; dashed?: boolean; muted?: boolean };
 
 const sky: Tone = ["#bfcaff", "#7189df", "#4f67bd"];
 const mint: Tone = ["#c1edac", "#86c897", "#589779"];

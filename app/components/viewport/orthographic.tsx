@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { Aabb, Point3 } from "../../../src/geometry.ts";
 import { roundCoordinate } from "../../../src/studio/coordinates.ts";
-import { coordinateName, projectionAxes, routeColor, viewportColors as color, viewMetrics } from "./viewport-model";
+import { coordinateName, playbackPose, projectionAxes, routeColor, viewportColors as color, viewMetrics } from "./viewport-model";
 import type { CanvasSceneProps } from "./viewport-model";
 import styles from "./viewport.module.css";
 
@@ -17,7 +17,7 @@ function adjusted(value: number) {
 
 export function Orthographic(props: CanvasSceneProps) {
   const { scene, routes = [], selected, recommended, hidden = [], proof, explored, draft, playback, showClearance,
-    onSelectObstacle, selection, onMovePoint, onTransformObstacle, view, command, transform } = props;
+    onSelectObstacle, selection, onMovePoint, onTransformObstacle, view, command, transform, displayMode, presentation } = props;
   const surface = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -84,28 +84,30 @@ export function Orthographic(props: CanvasSceneProps) {
       context.strokeRect(left, top, right - left, bottom - top);
       return { left, bottom, right, top };
     };
-    const bounds = rectangle(scene.bounds, color.boundary, "#13213265");
+    const playful = displayMode === "playground";
+    const bounds = rectangle(scene.bounds, playful ? "#819e73" : color.boundary, playful ? "#cee5b6" : "#dfe8f4");
     for (let i = Math.ceil(scene.bounds.min[x] / step); i <= Math.floor(scene.bounds.max[x] / step); i++) {
       const coordinate = i * step;
       const pixel = (coordinate - center[x]) * scale + width / 2 + pan[0];
-      path([[pixel, bounds.top], [pixel, bounds.bottom]], i % 5 === 0 ? color.majorGrid : color.grid);
+      path([[pixel, bounds.top], [pixel, bounds.bottom]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
     }
     for (let i = Math.ceil(scene.bounds.min[y] / step); i <= Math.floor(scene.bounds.max[y] / step); i++) {
       const coordinate = i * step;
       const pixel = (center[y] - coordinate) * scale + height / 2 + pan[1];
-      path([[bounds.left, pixel], [bounds.right, pixel]], i % 5 === 0 ? color.majorGrid : color.grid);
+      path([[bounds.left, pixel], [bounds.right, pixel]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
     }
     if (y === 2 && scene.max_altitude > scene.bounds.min[y] && scene.max_altitude < scene.bounds.max[y]) {
       const altitude = (center[y] - scene.max_altitude) * scale + height / 2 + pan[1];
-      path([[bounds.left, altitude], [bounds.right, altitude]], "#79a5bf88", 1, [5, 4]);
+      path([[bounds.left, altitude], [bounds.right, altitude]], color.draft, 1, [5, 4]);
     }
     for (const obstacle of scene.obstacles) {
       const active = obstacle.id === selection;
       const box = active && drag.current?.target === "obstacle" && drag.current.bounds ? drag.current.bounds : obstacle;
-      const rect = rectangle(box, active ? "#9abcec" : "#7790aa", active ? "#455a75d0" : "#33465bd4");
-      if (active && onTransformObstacle && transform === "scale") dot([rect.right, rect.top], "#a7dbf8", 4);
+      const rect = rectangle(box, active ? "#394fb9" : playful ? "#ac7359" : color.boundary,
+        active ? "#b0baf0" : playful ? "#efb399" : "#a0afd166");
+      if (active && onTransformObstacle && transform === "scale") dot([rect.right, rect.top], color.ranks[0], 4);
     }
-    explored?.forEach((point) => dot(position(point), "#72bad77c", 1.6));
+    explored?.forEach((point) => dot(position(point), `${color.search}72`, 1.6));
     for (const route of shown) {
       const tint = routeColor(route.rank);
       const recommendedPath = route.id === recommended;
@@ -121,7 +123,7 @@ export function Orthographic(props: CanvasSceneProps) {
       const evidence = proof.evidence;
       switch (evidence.kind) {
         case "separating_wall":
-          rectangle(evidence.crossSection, color.proof, "#ff737e32");
+          rectangle(evidence.crossSection, color.proof, `${color.proof}38`);
           dot(position(evidence.farthestCorner), color.proof, 4);
           break;
         case "distance_limit":
@@ -149,17 +151,23 @@ export function Orthographic(props: CanvasSceneProps) {
       const marker: ScreenPoint = active && drag.current
         ? [point[0] + drag.current.to[0] - drag.current.from[0], point[1] + drag.current.to[1] - drag.current.from[1]] : point;
       dot(marker, color[endpoint], 5.5);
-      context.font = "600 10px monospace";
+      context.font = "700 10px monospace";
       context.fillText(endpoint.toUpperCase(), marker[0] + 10, marker[1] - 8);
     }
     if (playback) {
-      dot(position(playback), "#ffffff", 6.5);
-      dot(position(playback), color.background, 2.7);
+      const { point, direction } = playbackPose(playback);
+      const marker = position(point);
+      const headingLength = Math.hypot(direction[x], direction[y]);
+      if (headingLength) path([marker, [marker[0] + direction[x] / headingLength * 10, marker[1] - direction[y] / headingLength * 10]], "#202a3b", 2);
+      dot(marker, "#202a3b", 6.5);
+      dot(marker, "#fff8db", 2.7);
     }
-    context.font = "600 10px monospace";
-    context.fillStyle = "#a0b2c7";
-    context.fillText(`${coordinateName(x)} (m)`, bounds.right - 30, bounds.bottom + 15);
-    context.fillText(`${coordinateName(y)} (m)`, bounds.left, bounds.top - 8);
+    if (!presentation) {
+      context.font = "600 10px monospace";
+      context.fillStyle = "#4f5f78";
+      context.fillText(`${coordinateName(x)} (m)`, bounds.right - 30, bounds.bottom + 15);
+      context.fillText(`${coordinateName(y)} (m)`, bounds.left, bounds.top - 8);
+    }
   }
 
   useEffect(() => {

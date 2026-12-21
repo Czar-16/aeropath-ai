@@ -29,3 +29,4 @@ See the [handoff](HANDOFF.md) for the release checkpoint.
 | --- | --- |
 | Design system | Cream and ink tokens, local Space Grotesk, and the shared navigation and footer are in place. The 347-test unit baseline and isolated milestone typecheck passed. |
 | Landing page | The storytelling page, computed comparison, scenario gallery, share graphics, and temporary Studio entry passed isolated type checking, production build, and four browser tests. |
+| 3D viewport | Procedural terrain, building geometry, route overlays, and exact Technical mode. Typecheck and scoped lint passed. Playwright verified 3D transforms, synchronized cameras, and editable 2D fallback. |

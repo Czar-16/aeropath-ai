@@ -9,6 +9,7 @@ import { presets } from "../../../src/studio/presets";
 import { usePlanner } from "../studio/use-planner";
 import styles from "./landing.module.css";
 import { WorldIllustration } from "./world-illustration";
+import type { IllustratedPath } from "./world-illustration";
 
 const { scene } = presets[4];
 const choices = [
@@ -50,18 +51,21 @@ export function LandingComparison({ direct }: { direct: PathCase }) {
   };
   const paths = choices
     .filter(({ key }) => key !== "direct" || selected === "direct")
-    .flatMap(({ key, tint }) => {
+    .flatMap(({ key, tint }): IllustratedPath[] => {
       const result = results[key];
       return result ? [{ points: result.points, color: tint, dashed: selected !== key || !result.valid, muted: selected !== key }] : [];
     })
     .sort((a, b) => Number(b.muted) - Number(a.muted));
+  const selectedRoute = selected === "shortest" ? shortest : selected === "clearance" ? clearance : undefined;
+  const witness = selectedRoute?.closest;
+  if (witness) paths.push({ points: [witness.onRoute, witness.onBox], color: "#855b1b", dashed: true, muted: false });
   const shortestGap = shortest?.metrics.min_clearance_m;
   const clearanceGap = clearance?.metrics.min_clearance_m;
   return (
     <div className={styles.comparison}>
       <div className={styles.comparisonArt}>
         <WorldIllustration scene={scene} variant="comparison" paths={paths} labels />
-        <span className={styles.sceneLabel}>Clearance Challenge</span>
+        <span className={styles.sceneLabel}>Clearance Challenge · X-ray view</span>
       </div>
       <div className={styles.comparisonControls}>
         <div role="group" aria-label="Route preference" className={styles.comparisonChoices}>

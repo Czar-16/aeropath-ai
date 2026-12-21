@@ -94,3 +94,26 @@ test("without WebGL the projection supports editing and route regeneration", asy
   await page.getByRole("button", { name: "Generate Routes", exact: true }).click();
   await expect(page.getByText("Three routes validated")).toBeVisible();
 });
+
+test("Playground and exact Technical modes share the same computed geometry", async ({ page }) => {
+  await page.goto("/studio");
+  const viewport = page.getByRole("region", { name: "Navigation viewport" });
+  await expect(viewport).toHaveAttribute("data-display-mode", "playground");
+  await expect(page.getByText("Three routes validated", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "JSON", exact: true }).click();
+  const plan = page.getByLabel("Result JSON");
+  const computed = JSON.parse(await plan.innerText());
+
+  await viewport.getByRole("button", { name: "Technical", exact: true }).click();
+  await expect(viewport).toHaveAttribute("data-display-mode", "technical");
+  await expect(viewport.getByText("Exact boundaries", { exact: false })).toBeVisible();
+  await expect(viewport.getByLabel("Viewport legend")).toContainText("Route 3");
+  expect(JSON.parse(await plan.innerText())).toEqual(computed);
+
+  await viewport.getByRole("button", { name: "2D projection" }).click();
+  await expect(viewport.getByLabel(/2D navigation projection/)).toBeVisible();
+  expect(JSON.parse(await plan.innerText())).toEqual(computed);
+  await viewport.getByRole("button", { name: "Playground", exact: true }).click();
+  await expect(viewport).toHaveAttribute("data-display-mode", "playground");
+  expect(JSON.parse(await plan.innerText())).toEqual(computed);
+});
