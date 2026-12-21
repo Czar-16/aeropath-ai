@@ -3,8 +3,8 @@
 import { Check, CircleAlert, Eye, EyeOff, GitCompareArrows } from "lucide-react";
 import type { Plan } from "../../../src/studio/plan.ts";
 import type { Comparison } from "../../../src/studio/navigation.worker.ts";
+import { routeColor } from "../viewport/viewport-model.ts";
 
-export const routeColors = ["#43dfcf", "#75a8ff", "#ffad66"] as const;
 export const statusLabels = {
   ok: "Three routes validated",
   partial: "Partial result",
@@ -29,8 +29,8 @@ export function Results({ plan, selected, hidden, select, toggle, compare, busy,
       {plan.routes.length ? <Check size={14} /> : <CircleAlert size={14} />}
       {statusLabels[plan.status]}
     </div>}
-    {plan?.routes.map((item, index) => <article key={item.id} className="route-card"
-      data-selected={item.id === selected} style={{ "--route-color": routeColors[index] } as React.CSSProperties}>
+    {plan?.routes.map((item) => <article key={item.id} className="route-card"
+      data-selected={item.id === selected} style={{ "--route-color": routeColor(item.rank) } as React.CSSProperties}>
       <div className="route-card-top">
         <button type="button" className="route-select" onClick={() => select(item.id)}
           aria-pressed={item.id === selected} aria-label={`Select route ${item.rank}`}>
@@ -81,7 +81,7 @@ export function MetricChart({ comparison }: { comparison: Comparison }) {
       <h3>{label}</h3>
       {values.map((value, index) => <div className="chart-row" key={labels[index]}>
         <span>{labels[index]}</span>
-        <span className="chart-track" aria-hidden="true"><i style={{ width: typeof value === "number" ? `${100 * value / max}%` : "0%", background: routeColors[index] }} /></span>
+        <span className="chart-track" aria-hidden="true"><i style={{ width: typeof value === "number" ? `${100 * value / max}%` : "0%", background: routeColor(index + 1) }} /></span>
         <strong>{metres(value)}</strong>
       </div>)}
     </section>;

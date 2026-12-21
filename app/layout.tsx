@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: { default: "AeroPath AI — 3D Navigation Studio", template: "%s · AeroPath AI" },
   description,
   applicationName: "AeroPath AI",
+  metadataBase: new URL(process.env.AEROPATH_SITE_URL ?? "http://localhost:3000"),
   openGraph: { title: "AeroPath AI — 3D Navigation Studio", description, type: "website" },
   twitter: { card: "summary_large_image", title: "AeroPath AI — 3D Navigation Studio", description },
   other: { "page-type": "software", "site-kind": "software" },

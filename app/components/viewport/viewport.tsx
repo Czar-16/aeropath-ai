@@ -27,15 +27,19 @@ function canUseWebGL() {
 
 const initialCommand: CameraCommand = { id: 0, fit: 0, zoom: 1, kind: "fit" };
 
-class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
+  componentDidCatch() {
+    this.props.onError();
+  }
+
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -100,18 +104,18 @@ export function Viewport(props: ViewportProps) {
     <Orthographic key={`${command.fit}-${view}`} {...stageProps} />
     <span className={styles.projectionLabel}>{coordinateName(x)}–{coordinateName(y)} projection</span>
   </>;
-  const editing = Boolean(selection && onTransformObstacle);
+  const editing = Boolean(onTransformObstacle && scene.obstacles.some((obstacle) => obstacle.id === selection));
   return <div ref={root} className={`${styles.root} ${compact ? styles.compact : ""} ${pinned ? styles.pinned : ""}`}
     role="region" aria-label="Navigation viewport" data-testid="navigation-viewport">
     <div className={styles.stage}>
-      {projected || webgl === null ? fallback : <CanvasBoundary fallback={fallback}>
-        <SceneCanvas {...stageProps} fallback={fallback} onLost={onLost} />
+      {projected || webgl === null ? fallback : <CanvasBoundary onError={onLost}>
+        <SceneCanvas {...stageProps} onLost={onLost} />
       </CanvasBoundary>}
     </div>
     <div className={styles.top}>
       <div className={styles.toolGroup} role="group" aria-label="Camera view">
         {(Object.entries(viewNames) as [View, string][]).map(([key, label]) => (
-          <button type="button" key={key} aria-pressed={view === key} onClick={() => changeView(key)}>{label}</button>
+          <button type="button" key={key} disabled={projected && key === "perspective"} aria-pressed={(projected && view === "perspective" ? "top" : view) === key} onClick={() => changeView(key)}>{label}</button>
         ))}
       </div>
       <div className={styles.toolGroup} role="group" aria-label="Viewport controls">

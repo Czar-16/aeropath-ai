@@ -41,7 +41,7 @@ const invalidate = (revision: number) => ({ revision: revision + 1, plan: null, 
 
 export function createWorkspace() {
   return createStore<Workspace>()((set, get) => ({
-    current: sceneFile(defaultScene), saved: [], past: [], future: [],
+    current: sceneFileSchema.parse(sceneFile(defaultScene)), saved: [], past: [], future: [],
     revision: 0, plan: null, comparison: null, notice: null,
     hydrate(raw) {
       if (!raw) return;

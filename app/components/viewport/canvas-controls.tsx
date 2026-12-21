@@ -18,6 +18,7 @@ const cameraDirections: Record<View, [number, number, number]> = {
 export function CanvasControls({ bounds, view, command, syncCamera }: { bounds: StudioScene["bounds"]; view: View; command: CameraCommand; syncCamera?: CameraSync }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const applyingPose = useRef(false);
+  const appliedCommand = useRef(-1);
   const source = useId();
   const set = useThree((state) => state.set);
   const get = useThree((state) => state.get);
@@ -50,10 +51,13 @@ export function CanvasControls({ bounds, view, command, syncCamera }: { bounds: 
     set({ camera });
     controls.current?.target.copy(target);
     controls.current?.update();
+    syncCamera?.publish(source, { view, position: camera.position.toArray(), target: target.toArray(), zoom: camera.zoom });
     invalidate();
-  }, [targetPosition, invalidate, ratio, set, size, span, view, fit]);
+  }, [targetPosition, invalidate, ratio, set, size, span, view, fit, source, syncCamera]);
 
   useLayoutEffect(() => {
+    if (appliedCommand.current === command.id) return;
+    appliedCommand.current = command.id;
     if (command.kind === "fit") return;
     const camera = get().camera;
     const orbit = controls.current;
@@ -68,8 +72,12 @@ export function CanvasControls({ bounds, view, command, syncCamera }: { bounds: 
       camera.position.copy(orbit.target).add(offset);
     }
     orbit.update();
+    // OrbitControls does not emit a change event for an external orthographic zoom.
+    if (camera instanceof OrthographicCamera) {
+      syncCamera?.publish(source, { view, position: camera.position.toArray(), target: orbit.target.toArray(), zoom: camera.zoom });
+    }
     invalidate();
-  }, [get, command, invalidate, span]);
+  }, [get, command, invalidate, span, source, syncCamera, view]);
 
   useEffect(() => syncCamera?.subscribe(source, (pose) => {
     const orbit = controls.current;

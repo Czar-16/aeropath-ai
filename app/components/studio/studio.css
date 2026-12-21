@@ -92,9 +92,14 @@
 .chart-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 5px; align-items: center; }
 .chart-track { height: 5px; background: var(--line); }
 .chart-track i { display: block; height: 100%; }
-.mobile-workspace-tabs { display: none; }
+.mobile-workspace-tabs, .mobile-generation { display: none; }
+.route-measures dd, .chart-row strong { font-variant-numeric: tabular-nums; }
+.studio-title p, .obstacle-row span { overflow-wrap: anywhere; }
+.compare-side > [aria-label="Navigation viewport"] { height: clamp(245px, 32vh, 370px); }
 @media (max-width: 1000px) {
   .studio-shell { padding: 0 10px 12px; }
+  .mobile-generation { display: block; }
+  .studio-workspace[data-panel="viewport"] > .studio-viewport > [aria-label="Navigation viewport"] { flex: none; height: clamp(320px, 49svh, 600px); }
   .studio-toolbar { padding-block: 10px; gap: 7px; }
   .mobile-workspace-tabs { display: flex; gap: 5px; margin-bottom: 7px; }
   .mobile-workspace-tabs button { text-transform: capitalize; flex: 1; }
@@ -109,8 +114,16 @@
 }
 @media (max-width: 520px) {
   .studio-title { width: 100%; }
-  .scene-menu-content { inset-inline-end: -45px; }
+  .studio-toolbar { position: relative; }
+  .scene-menu { position: static; }
+  .scene-menu-content { inset: calc(100% - 5px) 0 auto auto; z-index: 20; width: min(300px, 100%); }
+  .mobile-workspace-tabs button { min-width: 0; font-size: .8rem; padding-inline: 4px; }
   .compare-views, .metric-charts { grid-template-columns: minmax(0, 1fr); }
   .trace-list li { grid-template-columns: auto minmax(0, 1fr); }
   .trace-list li > span { grid-column: 2; }
+}
+
+@media (pointer: coarse) {
+  .mobile-workspace-tabs button, .generate-button, .visibility-button, .route-select, .workspace-tools > button, .scene-menu summary, .mode-switch button, .playback-controls button { min-height: 40px; }
+  .visibility-button { min-width: 40px; }
 }

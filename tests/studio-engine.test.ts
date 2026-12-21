@@ -7,6 +7,7 @@ import { parseSceneJson, sceneFile, studioSceneSchema, WEB_POLICY } from "../src
 import { fromView, toView } from "../src/studio/coordinates.ts";
 import { planScene } from "../src/studio/plan.ts";
 import { defaultScene, presets } from "../src/studio/presets.ts";
+import { createWorkspace } from "../src/studio/workspace.ts";
 import { inspectRoute } from "../src/studio/route-detail.ts";
 
 describe("AeroPath browser planner", () => {
@@ -21,6 +22,16 @@ describe("AeroPath browser planner", () => {
       expect(first.routes.length).toBeGreaterThan(0);
       expect(first.routes.every(({ waypoints }) => validateRoute(waypoints, scene, WEB_POLICY).status === "valid")).toBe(true);
     }
+  });
+
+  test("publishes a first AI analysis of the unedited scene without creating an undo step", () => {
+    const store = createWorkspace();
+    const plan = planScene(defaultScene);
+    const revision = store.getState().revision;
+    expect(store.getState().acceptAi(revision, plan)).toBe(true);
+    expect(store.getState().plan).toBe(plan);
+    expect(store.getState().past).toHaveLength(0);
+    expect(store.getState().revision).toBe(revision);
   });
 
   test("keeps search exhaustion separate from a proof", () => {

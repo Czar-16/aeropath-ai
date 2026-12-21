@@ -2,7 +2,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { MAX_GENERATION_ATTEMPTS, sceneSchema } from "../src/contracts.ts";
+import { effectiveConstraintsSchema, MAX_GENERATION_ATTEMPTS, sceneSchema } from "../src/contracts.ts";
 import type { EffectiveConstraints, Obstacle } from "../src/contracts.ts";
 import type { ToolCallingModel } from "../src/llm-provider.ts";
 import { DEFAULT_SEARCH_PROFILE } from "../src/pathfinder.ts";
@@ -33,8 +33,8 @@ beforeEach(async () => {
   scenePath = join(scenes, "base.json");
   sessionPath = join(directory, "state.json");
   await copyFile(new URL("../fixtures/scenes/scene_a.json", import.meta.url), scenePath);
-  const { id, ...constraints } = sceneSchema.parse(JSON.parse(await readFile(scenePath, "utf8")));
-  original = constraints;
+  const scene = sceneSchema.parse(JSON.parse(await readFile(scenePath, "utf8")));
+  original = effectiveConstraintsSchema.parse(scene);
 });
 
 afterEach(async () => {

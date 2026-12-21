@@ -296,7 +296,7 @@ function ClearOnContextLoss({ onLost }: { onLost: () => void }) {
   return null;
 }
 
-export default function SceneCanvas({ onLost, fallback, ...props }: CanvasSceneProps & { onLost: () => void; fallback: React.ReactNode }) {
+export default function SceneCanvas({ onLost, ...props }: CanvasSceneProps & { onLost: () => void }) {
   const { scene, routes = emptyRoutes, hidden = emptyIds, selected, recommended, proof, explored, draft, playback,
     showClearance, selection, onSelectObstacle, onMovePoint, onTransformObstacle, view, transform, command, syncCamera } = props;
   const { span } = viewMetrics(scene.bounds);
@@ -308,7 +308,7 @@ export default function SceneCanvas({ onLost, fallback, ...props }: CanvasSceneP
     <div className={styles.labelLayer} ref={labels} aria-hidden="true" />
     <Canvas
     aria-label={`3D navigation scene. ${view === "perspective" ? "Perspective view" : `${"XYZ"[horizontal]}/${"XYZ"[vertical]} view`}`}
-    dpr={[1, 1.7]} gl={{ antialias: true, alpha: true }} frameloop="demand" fallback={fallback}>
+    dpr={[1, 1.7]} gl={{ antialias: true, alpha: true }} frameloop="demand">
     <CanvasControls bounds={scene.bounds} view={view} command={command} syncCamera={syncCamera} />
     <ClearOnContextLoss onLost={onLost} />
     <ambientLight intensity={2.15} />

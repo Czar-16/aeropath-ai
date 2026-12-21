@@ -8,7 +8,7 @@ import { buildAgentTurn, runAgent } from "../src/agent.ts";
 import type { AgentEvent, AgentInput } from "../src/agent.ts";
 import { applyGoalUpdate, parseToolCall } from "../src/agent-tools.ts";
 import type { AlternativeStrategy } from "../src/alternative-routes.ts";
-import { sceneSchema } from "../src/contracts.ts";
+import { effectiveConstraintsSchema, sceneSchema } from "../src/contracts.ts";
 import { ProviderFailure } from "../src/llm-provider.ts";
 import type { AssistantMessage, ToolCallingModel } from "../src/llm-provider.ts";
 import { DEFAULT_SEARCH_PROFILE, generateRoute } from "../src/pathfinder.ts";
@@ -53,7 +53,7 @@ describe("offline agent-driven search", () => {
           strategy.direction.axis === 1 && strategy.direction.sign === 1)?.id,
     );
     const outcome = await runAgent(input, model);
-    const { id, ...effective } = original;
+    const effective = effectiveConstraintsSchema.parse(original);
     expect(outcome).toMatchObject({ status: "ok", attempts: 3 });
     expect(outcome.effectiveConstraints).toEqual({
       ...effective, max_altitude: 4, obstacles: caseInput("b").constraints.obstacles,
@@ -85,7 +85,7 @@ describe("offline agent-driven search", () => {
     const search = vi.fn<typeof generateRoute>();
     const events: AgentEvent[] = [];
     const outcome = await runAgent(input, model, { search, wait: async () => {}, onEvent: (event) => events.push(event) });
-    const { id, ...constraints } = input.constraints;
+    const constraints = effectiveConstraintsSchema.parse(input.constraints);
     expect(outcome).toMatchObject({
       status: "infeasible", attempts: 0, routes: [], recommendedRouteId: null,
       effectiveConstraints: { ...constraints, max_distance: 2 },
@@ -219,7 +219,7 @@ describe("agent protocol and bounded failure handling", () => {
   });
 
   test("recovers after three provider retries using the requested rate-limit delay", async () => {
-    const wait = vi.fn(async (_ms: number) => {});
+    const wait = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
     const model = offlineScript(new ProviderFailure("rate_limit", 1_500), new ProviderFailure("timeout"),
       new ProviderFailure("server"), reply("set_request_goal"), reply("check_feasibility"));
     expect(await runAgent(caseInput("c"), model, { wait })).toMatchObject({
@@ -257,7 +257,7 @@ describe("agent protocol and bounded failure handling", () => {
   });
 
   test("honors Retry-After without waiting past the configured limit", async () => {
-    const wait = vi.fn(async (_ms: number) => {});
+    const wait = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
     const model = offlineScript(new ProviderFailure("rate_limit", 90_000));
     expect(await runAgent(caseInput("a"), model, { maxRetryWaitMs: 20_000, wait })).toMatchObject({
       status: "error", error: { code: "LLM_FAILURE" }, diagnostics: { providerRequests: 1 },

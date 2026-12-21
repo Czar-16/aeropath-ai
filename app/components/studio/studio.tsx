@@ -127,6 +127,7 @@ export function Studio() {
 
   function enterAi() {
     setMode("ai");
+    setMobile("scene");
     if (available) return;
     fetch("/api/navigation/ai", { cache: "no-store" }).then((response) => response.json()).then(setAvailable).catch(() => {
       setAvailable({ available: false, message: "The AI endpoint is unavailable." });
@@ -173,6 +174,12 @@ export function Studio() {
 
   const edit = store.getState().edit;
   const activity = aiBusy || busy;
+  const generationControls = <div className="generate-area">
+    <button className="generate-button" disabled={activity} onClick={() => { void generate(); setMobile("viewport"); }}>
+      <Route size={16} /> {busy ? "Computing routes…" : "Generate Routes"}
+    </button>
+    {busy && <button className="outline-action" onClick={cancel}>Cancel run</button>}
+  </div>;
   return <main id="main-content" className="studio-shell">
     <header className="studio-toolbar">
       <div className="studio-title"><Route size={21} /><div><h1>Navigation Studio</h1><p>{preset?.name ?? scene.id}</p></div></div>
@@ -231,7 +238,7 @@ export function Studio() {
         </details>
       </div>
       <div className="mode-switch" role="group" aria-label="Navigation mode">
-        <button aria-pressed={mode === "manual"} onClick={() => setMode("manual")}>Manual</button>
+        <button aria-pressed={mode === "manual"} onClick={() => { aiRequest.current?.abort(); setMode("manual"); }}>Manual</button>
         <button aria-pressed={mode === "ai"} onClick={enterAi}>AI</button>
       </div>
     </header>
@@ -258,12 +265,7 @@ export function Studio() {
             {aiBusy && <button type="button" className="outline-action" onClick={() => aiRequest.current?.abort()}>Cancel AI request</button>}
           </section>}
         </div>
-        <div className="generate-area">
-          <button className="generate-button" disabled={activity} onClick={() => { void generate(); setMobile("viewport"); }}>
-            <Route size={16} /> {busy ? "Computing routes…" : "Generate Routes"}
-          </button>
-          {busy && <button className="outline-action" onClick={cancel}>Cancel run</button>}
-        </div>
+        {generationControls}
       </aside>
       <section className="studio-viewport" aria-label="Navigation workspace">
         {comparisonOpen && comparison ? <div className="comparison">
@@ -288,6 +290,7 @@ export function Studio() {
           <span><i data-active={activity} /> {activity ? "Planning" : plan ? `Result ready · ${plan.attempts} attempts` : "Ready to plan"}</span>
           <span>{`Rev ${revision + 1} · metres`}</span>
         </div>
+        <div className="mobile-generation">{generationControls}</div>
         {viewedRoute && !comparisonOpen && <Playback key={`${revision}-${viewedRoute.id}`} route={viewedRoute} publish={setPlayback} />}
       </section>
       <aside className="route-sidebar" aria-label="Route details">
@@ -298,7 +301,7 @@ export function Studio() {
           clearanceShown={clearanceShown} onToggleClearance={() => setClearanceShown((shown) => !shown)} />
       </aside>
       <Inspector plan={plan} selected={selected} document={current} detail={draftDetail} trace={aiEvents} draftActive={draftActive}
-        onShowDraft={(shown) => { setDraftActive(shown); if (shown) setMobile("viewport"); }}
+        onShowDraft={setDraftActive}
         onSaveWaypoints={(waypoints) => store.getState().commit({ ...store.getState().current, waypoints })}
         onExplore={(attempt) => { setExploration(attempt !== null && plan ? { plan, attempt } : null); if (attempt !== null) setMobile("viewport"); }}
         exploredAttempt={exploredAttempt} />
