@@ -22,3 +22,9 @@
 | Repository review | Scanned the working tree and reachable Git history for credentials and assignment artifacts. |
 
 See the [handoff](HANDOFF.md) for the release checkpoint.
+
+## Visual redesign milestones
+
+| Milestone | Verification |
+| --- | --- |
+| Design system | Cream and ink tokens, local Space Grotesk, and the shared navigation and footer are in place. The 347-test unit baseline and isolated milestone typecheck passed. |

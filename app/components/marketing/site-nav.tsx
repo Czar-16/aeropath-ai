@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUpRight, Code2 } from "lucide-react";
+import { ArrowUpRight, Code2, Route } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/studio", label: "Studio" },
+  { href: "/studio", label: "Interactive Studio" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/architecture", label: "Architecture" },
 ];
@@ -13,7 +13,7 @@ const links = [
 export function Brand() {
   return (
     <span className="site-brand" translate="no">
-      <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+      <span className="brand-mark" aria-hidden="true"><Route size={19} strokeWidth={2.3} /></span>
       <span>AeroPath <span className="brand-ai">AI</span></span>
     </span>
   );
@@ -32,9 +32,16 @@ export function SiteNav() {
             <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
-        <a className="site-source" href="https://github.com/Czar-16/aeropath-ai" aria-label="AeroPath AI on GitHub">
-          <Code2 size={16} aria-hidden="true" /><span>Source</span><ArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        <div className="site-actions">
+          <a className="site-source" href="https://github.com/Czar-16/aeropath-ai" aria-label="AeroPath AI on GitHub">
+            <Code2 size={17} aria-hidden="true" /><span>GitHub</span>
+          </a>
+          {pathname !== "/studio" && (
+            <Link className="public-button public-button-primary site-launch" href="/studio">
+              Launch Studio <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

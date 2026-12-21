@@ -17,3 +17,7 @@ The repository includes the independent CLI and fixtures, shared navigation engi
 - The AI route starts disabled. Keep browser tests offline using request interception for assisted-mode UI flows. Service integration tests exercise the SDK against a loopback mock. Live model performance requires a separately approved provider.
 - Build with the project's Webpack scripts. Production needs the generated Next assets, production dependencies, and `dist/aeropath-ai-worker.mjs` relative to the project root. The AI service has per-process admission limits. See [architecture](ARCHITECTURE.md).
 - The installed React, frontend design, and Playwright skills are listed in [SKILLS.md](SKILLS.md). Framework-specific instructions are in [AGENTS.md](AGENTS.md).
+
+## Visual redesign
+
+The light design system uses Space Grotesk for headings, Geist for UI copy, and Geist Mono for measurements. The shared header and footer expose Studio, the educational pages, and the project repository. See [visual redesign milestones](PROGRESS.md#visual-redesign-milestones) for the current verification status.
