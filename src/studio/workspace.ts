@@ -39,9 +39,9 @@ interface Workspace {
 
 const invalidate = (revision: number) => ({ revision: revision + 1, plan: null, comparison: null, notice: null });
 
-export function createWorkspace() {
+export function createWorkspace(initialScene: StudioScene = defaultScene) {
   return createStore<Workspace>()((set, get) => ({
-    current: sceneFileSchema.parse(sceneFile(defaultScene)), saved: [], past: [], future: [],
+    current: sceneFileSchema.parse(sceneFile(initialScene)), saved: [], past: [], future: [],
     revision: 0, plan: null, comparison: null, notice: null,
     hydrate(raw) {
       if (!raw) return;
@@ -125,4 +125,9 @@ export type WorkspaceStore = ReturnType<typeof createWorkspace>;
 
 export function persistWorkspace(current: SceneFile, saved: SavedScene[]) {
   return JSON.stringify({ version: 1, current, saved });
+}
+
+export function keepDemoWorkspace(current: SceneFile, existing: string | null) {
+  const saved = existing === null ? [] : workspaceSchema.parse(JSON.parse(existing)).saved;
+  return persistWorkspace(current, saved);
 }

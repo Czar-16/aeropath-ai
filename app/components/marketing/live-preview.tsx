@@ -1,12 +1,12 @@
 "use client";
 
-import { Box, Route } from "lucide-react";
+import { CircleAlert, CircleCheck, RadioTower, Route } from "lucide-react";
 import { useEffect, useState } from "react";
 import { presets } from "../../../src/studio/presets";
 import type { Plan } from "../../../src/studio/plan";
 import { Viewport } from "../viewport/viewport";
 import { usePlanner } from "../studio/use-planner";
-import styles from "./marketing.module.css";
+import styles from "./landing.module.css";
 
 const metric = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -32,10 +32,12 @@ export function LivePreview() {
   const recommendation = result?.routes.find((route) => route.id === result.recommended);
   const activeRoute = result?.routes.find((route) => route.id === selected) ?? recommendation;
 
+  const StatusIcon = error || (result && !result.routes.length) ? CircleAlert : busy || !result ? Route : CircleCheck;
+
   return (
     <section className={styles.preview} aria-label="Interactive route preview" data-enter>
       <div className={styles.previewToolbar}>
-        <span className={styles.previewLabel}><Box size={15} aria-hidden="true" /> Live Preview</span>
+        <span className={styles.previewLabel}><RadioTower size={16} aria-hidden="true" /> Live Preview</span>
         <label className={styles.previewSelect}>
           <span className="sr-only">Preview scene</span>
           <select value={presetIndex} onChange={(event) => {
@@ -51,7 +53,7 @@ export function LivePreview() {
       </div>
       <div className={styles.previewDetails}>
         <div className={styles.previewState} aria-live="polite">
-          <Route aria-hidden="true" size={17} />
+          <StatusIcon aria-hidden="true" size={16} />
           <span>{error || (busy || !result ? "Computing routes…" : !result.routes.length ? result.explanation : `${result.routes.length} validated ${result.routes.length === 1 ? "route" : "routes"}`)}</span>
         </div>
         {activeRoute ? (

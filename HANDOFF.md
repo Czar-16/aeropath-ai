@@ -21,3 +21,5 @@ The repository includes the independent CLI and fixtures, shared navigation engi
 ## Visual redesign
 
 The light design system uses Space Grotesk for headings, Geist for UI copy, and Geist Mono for measurements. The shared header and footer expose Studio, the educational pages, and the project repository. See [visual redesign milestones](PROGRESS.md#visual-redesign-milestones) for the current verification status.
+
+The landing comparison runs the two preferences through the browser worker and uses contact-free validation for the direct segment. Preset links open a temporary Studio. Keeping a demo replaces the active local scene and waypoint draft while retaining named saves.

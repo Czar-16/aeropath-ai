@@ -28,3 +28,4 @@ See the [handoff](HANDOFF.md) for the release checkpoint.
 | Milestone | Verification |
 | --- | --- |
 | Design system | Cream and ink tokens, local Space Grotesk, and the shared navigation and footer are in place. The 347-test unit baseline and isolated milestone typecheck passed. |
+| Landing page | The storytelling page, computed comparison, scenario gallery, share graphics, and temporary Studio entry passed isolated type checking, production build, and four browser tests. |

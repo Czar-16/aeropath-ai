@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ChevronDown, Download, FolderOpen, History, Redo2, Route, Undo2, Upload, X } from "lucide-react";
 import { useStore } from "zustand";
 import { Viewport, createCameraSync } from "../viewport/viewport.tsx";
 import { parseSceneJson, sceneFile, SCENE_BYTE_LIMIT } from "../../../src/studio/contracts.ts";
-import { createWorkspace, persistWorkspace, WORKSPACE_KEY } from "../../../src/studio/workspace.ts";
+import type { StudioScene } from "../../../src/studio/contracts.ts";
+import { createWorkspace, keepDemoWorkspace, persistWorkspace, WORKSPACE_KEY } from "../../../src/studio/workspace.ts";
 import { presets } from "../../../src/studio/presets.ts";
 import { inspectRoute } from "../../../src/studio/route-detail.ts";
 import type { Point3 } from "../../../src/geometry.ts";
@@ -21,8 +24,11 @@ const examples = ["Increase clearance to one metre.", "Find three routes and rec
 type View = "perspective" | "top" | "side" | "front";
 type MobilePanel = "viewport" | "scene" | "routes" | "inspector";
 
-export function Studio() {
-  const [store] = useState(createWorkspace);
+export function Studio({ demoScene }: { demoScene?: StudioScene }) {
+  const [store] = useState(() => createWorkspace(demoScene));
+  const router = useRouter();
+  const [keeping, startKeep] = useTransition();
+  const temporary = Boolean(demoScene);
   const current = useStore(store, (state) => state.current);
   const saved = useStore(store, (state) => state.saved);
   const revision = useStore(store, (state) => state.revision);
@@ -56,7 +62,7 @@ export function Studio() {
   const { run, cancel, busy, error } = usePlanner();
 
   useEffect(() => {
-    if (!isHydrated.current) {
+    if (!temporary && !isHydrated.current) {
       isHydrated.current = true;
       try {
         store.getState().hydrate(localStorage.getItem(WORKSPACE_KEY));
@@ -69,7 +75,7 @@ export function Studio() {
         cancel();
         aiRequest.current?.abort();
       }
-      if (state.current !== previous.current || state.saved !== previous.saved) {
+      if (!temporary && (state.current !== previous.current || state.saved !== previous.saved)) {
         try {
           localStorage.setItem(WORKSPACE_KEY, persistWorkspace(state.current, state.saved));
         } catch {
@@ -87,7 +93,7 @@ export function Studio() {
       unsubscribe();
       aiRequest.current?.abort();
     };
-  }, [store, run, cancel]);
+  }, [store, run, cancel, temporary]);
 
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -122,6 +128,16 @@ export function Studio() {
       store.getState().publishComparison(state.revision, reply.comparison);
       setComparisonOpen(true);
       setMobile("viewport");
+    }
+  }
+
+  function keepDemo() {
+    try {
+      const updated = keepDemoWorkspace(store.getState().current, localStorage.getItem(WORKSPACE_KEY));
+      localStorage.setItem(WORKSPACE_KEY, updated);
+      startKeep(() => router.replace("/studio"));
+    } catch {
+      store.getState().notify("The demo could not be saved to this browser. You can export the scene JSON from Scenes.");
     }
   }
 
@@ -180,7 +196,7 @@ export function Studio() {
     </button>
     {busy && <button className="outline-action" onClick={cancel}>Cancel run</button>}
   </div>;
-  return <main id="main-content" className="studio-shell">
+  return <main id="main-content" className="studio-shell" tabIndex={-1}>
     <header className="studio-toolbar">
       <div className="studio-title"><Route size={21} /><div><h1>Navigation Studio</h1><p>{preset?.name ?? scene.id}</p></div></div>
       <label className="preset-picker"><span className="sr-only">Demonstration scene</span>
@@ -202,13 +218,13 @@ export function Studio() {
         <details className="scene-menu">
           <summary><FolderOpen size={16} /><span>Scenes</span><ChevronDown size={12} /></summary>
           <div className="scene-menu-content">
-            <form onSubmit={(event) => {
+            {!temporary && <form onSubmit={(event) => {
               event.preventDefault();
               if (store.getState().save(name)) { setSavedName(name.trim()); setName(""); }
             }}>
               <label htmlFor="scene-name">Save current scene</label>
               <div><input id="scene-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="Scene name" /><button type="submit">Save</button></div>
-            </form>
+            </form>}
             {saved.length > 0 && <div className="saved-scenes">
               <label htmlFor="saved-scenes"><History size={14} /> Saved scenes</label>
               <select id="saved-scenes" value={savedName} onChange={(event) => setSavedName(event.target.value)}>
@@ -242,6 +258,15 @@ export function Studio() {
         <button aria-pressed={mode === "ai"} onClick={enterAi}>AI</button>
       </div>
     </header>
+    {temporary && <div className="demo-banner">
+      <p><strong>Temporary demo</strong> <span>Keep this scene to make it your active workspace.</span></p>
+      <div>
+        <Link href="/studio" className="demo-exit">Back to my workspace</Link>
+        <button type="button" className="public-button public-button-primary" onClick={keepDemo} disabled={keeping}>
+          {keeping ? "Opening workspace…" : "Keep in my workspace"}
+        </button>
+      </div>
+    </div>}
     <div className="mobile-workspace-tabs" role="group" aria-label="Studio panels">
       {(["viewport", "scene", "routes", "inspector"] as const).map((item) =>
         <button key={item} aria-pressed={mobile === item} onClick={() => setMobile(item)}>{item}</button>)}
