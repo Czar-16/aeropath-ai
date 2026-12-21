@@ -12,11 +12,10 @@ import type { StudioScene } from "../../../src/studio/contracts.ts";
 import { createWorkspace, keepDemoWorkspace, persistWorkspace, WORKSPACE_KEY } from "../../../src/studio/workspace.ts";
 import { presets } from "../../../src/studio/presets.ts";
 import { inspectRoute } from "../../../src/studio/route-detail.ts";
-import type { Point3 } from "../../../src/geometry.ts";
 import type { Plan, TraceEvent } from "../../../src/studio/plan.ts";
 import { SceneControls } from "./controls.tsx";
 import { downloadJson, Inspector } from "./inspector.tsx";
-import { Playback } from "./playback.tsx";
+import { createPlaybackChannel, Playback, PlaybackViewport } from "./playback.tsx";
 import { MetricChart, Results } from "./results.tsx";
 import { usePlanner } from "./use-planner.ts";
 
@@ -49,7 +48,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   const [comparisonView, setComparisonView] = useState<View>("perspective");
   const [displayMode, setDisplayMode] = useState<DisplayMode>("playground");
   const [exploration, setExploration] = useState<{ plan: Plan; attempt: number } | null>(null);
-  const [playback, setPlayback] = useState<Point3 | null>(null);
+  const [playback] = useState(createPlaybackChannel);
   const [name, setName] = useState("");
   const [savedName, setSavedName] = useState("");
   const [mode, setMode] = useState<"manual" | "ai">("manual");
@@ -76,6 +75,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
       if (state.revision !== previous.revision) {
         cancel();
         aiRequest.current?.abort();
+        playback.publish(null);
       }
       if (!temporary && (state.current !== previous.current || state.saved !== previous.saved)) {
         try {
@@ -95,7 +95,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
       unsubscribe();
       aiRequest.current?.abort();
     };
-  }, [store, run, cancel, temporary]);
+  }, [store, run, cancel, playback, temporary]);
 
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -121,7 +121,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
 
   async function generate(kind: "plan" | "compare" = "plan") {
     const state = store.getState();
-    setPlayback(null);
+    playback.publish(null);
     store.getState().notify(null);
     if (kind === "plan") setComparisonOpen(false);
     const reply = await run(state.current.scene, kind);
@@ -176,7 +176,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
       aiRequest.current = null;
       if (store.getState().acceptAi(state.revision, body.plan)) {
         setComparisonOpen(false);
-        setPlayback(null);
+        playback.publish(null);
         setAiEvents(body.plan.events.filter(({ type }) => type.startsWith("ai_") || type.startsWith("tool_") || type.startsWith("provider_") || type.startsWith("model_")));
         setMobile("viewport");
       }
@@ -207,7 +207,6 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
           if (!next) return;
           store.getState().commit(sceneFile(next.scene));
           setSelection(null);
-          setPlayback(null);
           setComparisonOpen(false);
         }}>
           <option value="" disabled>Custom scene</option>
@@ -308,10 +307,10 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
               </section>)}
           </div>
           <MetricChart comparison={comparison} />
-        </div> : <Viewport key={scene.id} scene={scene} routes={plan?.routes} selected={selected} hidden={hidden} proof={plan?.proof}
+        </div> : <PlaybackViewport key={scene.id} scene={scene} routes={plan?.routes} selected={selected} hidden={hidden} proof={plan?.proof}
           recommended={plan?.recommended} explored={explored} showClearance={clearanceShown}
           displayMode={displayMode} onDisplayModeChange={setDisplayMode}
-          playback={viewedRoute && playback ? playback : null} draft={draftDetail ? { points, invalidSegments: draftDetail.invalidSegments } : undefined}
+          channel={playback} route={viewedRoute} draft={draftDetail ? { points, invalidSegments: draftDetail.invalidSegments } : undefined}
           selection={selection} onSelectObstacle={setSelection} onMovePoint={(endpoint, point) =>
             edit((currentScene) => ({ ...currentScene, [endpoint]: point }))}
           onTransformObstacle={(id, min, max) =>
@@ -321,11 +320,16 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
           <span>{`Rev ${revision + 1} · metres`}</span>
         </div>
         <div className="mobile-generation">{generationControls}</div>
-        {viewedRoute && !comparisonOpen && <Playback key={`${revision}-${viewedRoute.id}`} route={viewedRoute} publish={setPlayback} />}
+        {viewedRoute && !activity && !comparisonOpen && <Playback key={`${revision}-${viewedRoute.id}`} route={viewedRoute} publish={playback.publish} />}
       </section>
       <aside id="studio-routes" className="route-sidebar" aria-label="Route details">
         <Results plan={plan} selected={selected} hidden={hidden}
-          select={(id) => { if (plan) setRouteSelection({ plan, id }); setPlayback(null); }}
+          select={(id) => {
+            if (plan && id !== selected) {
+              setRouteSelection({ plan, id });
+              playback.publish(null);
+            }
+          }}
           toggle={(id) => { if (plan) setVisibility({ plan, hidden: hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id] }); }}
           compare={() => { void generate("compare"); }} busy={activity}
           clearanceShown={clearanceShown} onToggleClearance={() => {

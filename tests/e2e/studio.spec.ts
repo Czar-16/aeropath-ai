@@ -95,7 +95,13 @@ test("plays a selected route, toggles visibility, and inspects real A* expansion
   await expect.poll(async () => Number(await page.getByLabel("Playback position").inputValue())).toBeGreaterThan(0);
   await button(page, "Pause route").click();
   await button(page, "Restart playback").click();
-  await expect(page.getByLabel("Playback position")).toHaveValue("0");
+  const timeline = page.getByLabel("Playback position");
+  await expect(timeline).toHaveValue("0");
+  await timeline.press("End");
+  await expect(timeline).toHaveAttribute("aria-valuetext", "100% of route");
+  await expect(page.getByRole("group", { name: "Route playback" }).getByText("100%", { exact: true })).toBeVisible();
+  await timeline.press("Home");
+  await expect(timeline).toHaveValue("0");
   const run = await result(page);
   const sample = run.searchSamples.find(({ expanded }) => expanded > 0)!;
   await button(page, "A* search").click();

@@ -167,7 +167,7 @@ export default function Home() {
         <section className={`public-wrap ${styles.evidenceSection}`} aria-labelledby="evidence-title">
           <div className={styles.sectionLead}><h2 id="evidence-title">Engineering evidence</h2><p>Verified checks and supported capabilities.</p></div>
           <dl className={styles.evidence}>
-            <div><dt>Passing unit tests</dt><dd><strong>347</strong><span>Includes 335 inherited engine and CLI tests.</span></dd></div>
+            <div><dt>Passing unit tests</dt><dd><strong>350</strong><span>Includes 335 inherited engine and CLI tests and 3 new playback checks.</span></dd></div>
             <div><dt>Mocked AI integration tests</dt><dd><strong>15</strong><span>Provider and service checks.</span></dd></div>
             <div><dt>Demonstration worlds</dt><dd><strong>{presets.length}</strong><span>Each opens in the Studio.</span></dd></div>
             <div><dt>Distinct routes</dt><dd><strong>Up to 3</strong><span>Validated in manual or optional AI mode.</span></dd></div>
