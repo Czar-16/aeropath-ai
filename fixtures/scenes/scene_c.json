@@ -1,0 +1,44 @@
+{
+  "bounds": {
+    "min": [
+      -6,
+      -7,
+      -1
+    ],
+    "max": [
+      16,
+      9,
+      10
+    ]
+  },
+  "start": [
+    -3,
+    0,
+    2.5
+  ],
+  "goal": [
+    11,
+    0,
+    2.5
+  ],
+  "max_altitude": 8,
+  "max_distance": 36,
+  "clearance": 0.5,
+  "preference": "shortest",
+  "id": "C",
+  "obstacles": [
+    {
+      "id": "wall",
+      "min": [
+        3,
+        -7,
+        -1
+      ],
+      "max": [
+        4.5,
+        9,
+        10
+      ]
+    }
+  ]
+}
