@@ -7,11 +7,13 @@ import "./globals.css";
 import { SiteNav } from "./components/marketing/site-nav";
 
 const description = "Explore an interactive 3D navigation playground. Build a world, compare obstacle-aware routes, and see how the planner checks every segment.";
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = process.env.AEROPATH_SITE_URL?.trim() || (productionHost ? `https://${productionHost}` : "http://localhost:3000");
 export const metadata: Metadata = {
   title: { default: "AeroPath AI — 3D Navigation Studio", template: "%s · AeroPath AI" },
   description,
   applicationName: "AeroPath AI",
-  metadataBase: new URL(process.env.AEROPATH_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   openGraph: { title: "AeroPath AI — 3D Navigation Studio", description, type: "website" },
   twitter: { card: "summary_large_image", title: "AeroPath AI — 3D Navigation Studio", description },
   other: { "page-type": "software", "site-kind": "software" },

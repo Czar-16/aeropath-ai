@@ -49,7 +49,8 @@ export function LivePreview() {
         </label>
       </div>
       <div className={styles.previewStage}>
-        <Viewport scene={scene} routes={result?.routes} selected={activeRoute?.id} recommended={result?.recommended} proof={result?.proof} compact presentation previewFlight />
+        <Viewport appearance="studio" scene={scene} routes={result?.routes} selected={activeRoute?.id} recommended={result?.recommended}
+          proof={result?.proof} compact presentation previewFlight />
       </div>
       <div className={styles.previewDetails}>
         <div className={styles.previewState} aria-live="polite">

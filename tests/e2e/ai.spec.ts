@@ -29,16 +29,43 @@ function editedPlan() {
 }
 
 test("an unconfigured production host keeps manual planning available on mobile", async ({ page }) => {
+  const allowStatus = Promise.withResolvers<void>();
+  let statusRequests = 0;
+  await page.route(endpoint, async (route) => {
+    if (route.request().method() === "GET") {
+      statusRequests++;
+      await allowStatus.promise;
+    }
+    await route.continue();
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio");
   await expect(page.getByText(/Result ready/)).toBeVisible();
-  await page.getByRole("button", { name: "AI", exact: true }).click();
+  const ai = page.getByRole("button", { name: "AI", exact: true });
+  const hint = page.getByRole("tooltip");
+  await expect(ai).toHaveAccessibleDescription(/AI planning for local runs/);
+  await expect(hint).toBeHidden();
+  await page.getByRole("button", { name: "Manual", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(ai).toBeFocused();
+  await expect(hint).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(hint).toBeHidden();
+  await ai.hover();
+  await expect(hint).toBeVisible();
+  await ai.click();
+  await expect(page.getByRole("heading", { name: "Local AI instructions" })).toBeVisible();
+  await expect.poll(() => statusRequests).toBe(1);
+  await page.getByRole("button", { name: "Manual", exact: true }).click();
+  await ai.click();
+  allowStatus.resolve();
   await expect(page.getByText("AI mode is not configured. Manual mode is ready.")).toBeVisible();
   await page.getByLabel("Navigation request").fill(instruction);
   await expect(page.getByRole("button", { name: "Run AI planning" })).toBeDisabled();
   await page.getByRole("button", { name: "Manual", exact: true }).click();
   await page.getByRole("button", { name: "Generate Routes" }).click();
   await expect(page.getByText(/Result ready/)).toBeVisible();
+  expect(statusRequests).toBe(1);
 });
 
 test("a successful assistant edit publishes its proof and can be undone in one step", async ({ page }) => {

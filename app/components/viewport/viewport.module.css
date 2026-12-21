@@ -178,7 +178,8 @@
 .studio .toolGroup button:not(:disabled):hover { background: var(--sun); }
 .studio .toolGroup button:not(:disabled):active { box-shadow: none; }
 .studio .projectionLabel { bottom: 9px; }
-.studio[data-display-mode="playground"] .endpoint {
+.studioEndpoint {
+  composes: endpoint;
   top: -33px;
   padding: 0;
   border: 0;

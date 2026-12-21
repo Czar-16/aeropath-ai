@@ -74,7 +74,9 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; min-height: 92px; padding-block: 18px; }
 .footer-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 .footer-nav a, .footer-credit { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .86rem; font-weight: 560; }
-.footer-nav a:hover, .footer-credit:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.footer-nav a:hover, .footer-credit:hover { color: var(--accent); }
+.footer-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.footer-credit span { text-decoration: underline #edbb32 2px; text-underline-offset: 4px; }
 .public-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 9px 15px; border: 1px solid var(--foreground); border-radius: 9px; background: var(--surface-raised); color: var(--foreground); font-size: .88rem; font-weight: 650; line-height: 1.25; box-shadow: 0 2px 0 var(--foreground); transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
 .public-button:hover { background: var(--surface-hover); transform: translateY(-1px); box-shadow: 0 3px 0 var(--foreground); }
 .public-button:active { transform: translateY(2px); box-shadow: 0 0 0 var(--foreground); }

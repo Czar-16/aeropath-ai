@@ -4,6 +4,8 @@ import { startAiWorker } from "../../../../src/studio/ai/worker.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Give the service time to return its own response after its 30-second deadline.
+export const maxDuration = 40;
 
 const assistant = createAiService(startAiWorker);
 

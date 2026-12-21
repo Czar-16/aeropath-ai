@@ -119,7 +119,7 @@ export function Viewport(props: ViewportProps) {
   const editing = Boolean(onTransformObstacle && scene.obstacles.some((obstacle) => obstacle.id === selection));
   const endpoints = studioPlayground ? studioPlaygroundColors : color;
   const showFitLabel = studio && !compact;
-  return <div ref={root} className={`${styles.root} ${studio ? styles.studio : ""} ${compact ? styles.compact : ""} ${presentation ? styles.presentation : ""} ${pinned ? styles.pinned : ""}`}
+  return <div ref={root} className={`${styles.root} ${studio && !presentation ? styles.studio : ""} ${compact ? styles.compact : ""} ${presentation ? styles.presentation : ""} ${pinned ? styles.pinned : ""}`}
     role="region" aria-label="Navigation viewport" data-testid="navigation-viewport" data-display-mode={displayMode}>
     <div className={styles.top}>
       {!presentation && <div className={styles.toolGroup} role="group" aria-label="Viewport display mode">

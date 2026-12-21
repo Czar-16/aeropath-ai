@@ -22,9 +22,9 @@ export function downloadJson(filename: string, value: unknown) {
 
 const tabs = ["Execution", "A* search", "Validation", "JSON", "AI tools", "Waypoints"] as const;
 
-export function Inspector({ plan, selected, document, detail, trace, draftActive, onShowDraft, onSaveWaypoints, onExplore, exploredAttempt }: {
+export function Inspector({ plan, selected, document, detail, trace, showAi, draftActive, onShowDraft, onSaveWaypoints, onExplore, exploredAttempt }: {
   plan: Plan | null; selected: number | null; document: SceneFile; detail: ReturnType<typeof inspectRoute> | null;
-  trace: readonly TraceEvent[]; draftActive: boolean; onShowDraft: (show: boolean) => void;
+  trace: readonly TraceEvent[]; showAi: boolean; draftActive: boolean; onShowDraft: (show: boolean) => void;
   onSaveWaypoints: (waypoints: SceneFile["waypoints"]) => void;
   onExplore: (attempt: number | null) => void; exploredAttempt: number | null;
 }) {
@@ -47,7 +47,8 @@ export function Inspector({ plan, selected, document, detail, trace, draftActive
     <header className="inspector-bar">
       <h2 className="inspector-label"><ListTree size={16} aria-hidden="true" /> Inspector</h2>
       <div className="inspector-tabs" role="group" aria-label="Inspector sections">
-        {tabs.map((name) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+        {tabs.filter((name) => showAi || name !== "AI tools").map((name) =>
+          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
       </div>
       <span className="inspector-count">{plan ? `${plan.attempts} attempts · ${plan.expanded.toLocaleString()} expanded` : "No run"}</span>
     </header>

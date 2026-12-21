@@ -24,7 +24,7 @@ const examples = ["Increase clearance to one metre.", "Find three routes and rec
 type View = "perspective" | "top" | "side" | "front";
 type MobilePanel = "viewport" | "scene" | "routes" | "inspector";
 
-export function Studio({ demoScene }: { demoScene?: StudioScene }) {
+export function Studio({ demoScene, showAi }: { demoScene?: StudioScene; showAi: boolean }) {
   const [store] = useState(() => createWorkspace(demoScene));
   const router = useRouter();
   const [keeping, startKeep] = useTransition();
@@ -57,6 +57,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiEvents, setAiEvents] = useState<TraceEvent[]>([]);
+  const checkedAiStatus = useRef(false);
   const aiRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const viewportTab = useRef<HTMLButtonElement>(null);
@@ -158,17 +159,17 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   function enterAi() {
     setMode("ai");
     setMobile("scene");
-    if (available) return;
+    if (checkedAiStatus.current) return;
+    checkedAiStatus.current = true;
     fetch("/api/navigation/ai", { cache: "no-store" }).then((response) => response.json()).then(setAvailable).catch(() => {
       setAvailable({ available: false, message: "The AI endpoint is unavailable." });
     });
   }
 
   async function askAi() {
-    if (aiBusy || !prompt.trim() || !available?.available) return;
+    if (aiRequest.current || aiBusy || !prompt.trim() || !available?.available) return;
     const state = store.getState();
     const controller = new AbortController();
-    aiRequest.current?.abort();
     aiRequest.current = controller;
     setAiBusy(true);
     setAiError(null);
@@ -266,15 +267,18 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
           </div>
         </details>
       </div>
-      <div className="mode-switch" role="group" aria-label="Navigation mode">
+      {showAi && <div className="mode-switch" role="group" aria-label="Navigation mode">
         <button aria-pressed={mode === "manual"} onClick={() => { aiRequest.current?.abort(); setMode("manual"); }}>Manual</button>
-        <button aria-pressed={mode === "ai"} onClick={enterAi}>AI</button>
-      </div>
+        <span className="ai-mode">
+          <button aria-pressed={mode === "ai"} aria-describedby="ai-mode-hint" onClick={enterAi}>AI</button>
+          <span className="ai-mode-hint" id="ai-mode-hint" role="tooltip">AI planning for local runs. Requires a configured provider.</span>
+        </span>
+      </div>}
     </header>
     {temporary && <div className="demo-banner">
       <p><strong>Temporary demo</strong> <span>Keep this scene to make it your active workspace.</span></p>
       <div>
-        <Link href="/studio" className="demo-exit">Back to my workspace</Link>
+        <Link href="/studio" prefetch={false} className="demo-exit">Back to my workspace</Link>
         <button type="button" className="public-button public-button-primary" onClick={keepDemo} disabled={keeping}>
           {keeping ? "Opening workspace…" : "Keep in my workspace"}
         </button>
@@ -290,8 +294,8 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
         <div className="panel-heading"><h2>Scene editor</h2><span className="counter">XYZ</span></div>
         <div className="scene-sidebar-scroll">
           <SceneControls scene={scene} selection={selection} onSelect={setSelection} edit={edit} />
-          {mode === "ai" && <section className="panel-section ai-panel">
-            <h3>AI instructions</h3>
+          {showAi && mode === "ai" && <section className="panel-section ai-panel">
+            <h3>Local AI instructions</h3>
             <p role="status">{available?.available ? "Describe a change or ask for a route analysis." : available?.message ?? "Checking provider availability…"}</p>
             <form onSubmit={(event) => { event.preventDefault(); void askAi(); }}>
               <label htmlFor="ai-prompt">Navigation request</label>
@@ -350,7 +354,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
             if (!clearanceShown) showTechnicalOverlay();
           }} />
       </aside>
-      <Inspector plan={plan} selected={selected} document={current} detail={draftDetail} trace={aiEvents} draftActive={draftActive}
+      <Inspector plan={plan} selected={selected} document={current} detail={draftDetail} trace={aiEvents} showAi={showAi} draftActive={draftActive}
         onShowDraft={setDraftActive}
         onSaveWaypoints={(waypoints) => store.getState().commit({ ...store.getState().current, waypoints })}
         onExplore={(attempt) => {

@@ -229,7 +229,8 @@ function Endpoint({ endpoint, point, floor, span, view, onMove, labels, playful,
       </mesh>
       <Line points={[[0, 0, 0], [0, floor - point[2], 0]]} color={tint} lineWidth={1.1} transparent opacity={0.42} />
     </>}
-    <SceneLabel layer={labels} className={styles.endpoint} text={name} tint={studioPlayground ? studioColor.ink : tint}
+    <SceneLabel layer={labels} className={studioPlayground ? styles.studioEndpoint : styles.endpoint} text={name}
+      tint={studioPlayground ? studioColor.ink : tint}
       marker={`viewport-${endpoint}-marker`} />
   </group>;
 }
@@ -375,10 +376,11 @@ export default function SceneCanvas({ onLost, onReady, ...props }: CanvasScenePr
     <div className={styles.labelLayer} ref={labels} aria-hidden="true" />
     <Canvas
     aria-label={`3D navigation scene. ${view === "perspective" ? "Perspective view" : `${"XYZ"[horizontal]}/${"XYZ"[vertical]} view`}`}
-    dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} shadows={playful && !studioPlayground && scene.obstacles.length <= 32 ? "percentage" : false}
+    dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }}
+    shadows={playful && !studioPlayground && scene.obstacles.length <= 32 ? "percentage" : false}
     frameloop="demand" onCreated={onReady}>
     <CanvasControls bounds={scene.bounds} view={view} command={command} syncCamera={syncCamera}
-      presentation={presentation} playful={playful} studioPlayground={studioPlayground} />
+      presentation={presentation} playful={playful} studioPlayground={studioPlayground && !presentation} />
     <ClearOnContextLoss onLost={onLost} />
     {playful ? <>
       <PlaygroundLight bounds={scene.bounds} />

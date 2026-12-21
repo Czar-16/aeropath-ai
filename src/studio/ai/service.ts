@@ -23,7 +23,7 @@ function failure(code: string, message: string, status: number, retryAfter?: num
 }
 
 function available(env: Env): boolean {
-  if (env.AEROPATH_AI_ENABLED !== "1") return false;
+  if (env.VERCEL === "1" || env.AEROPATH_AI_ENABLED !== "1") return false;
   try {
     readProviderConfig(env);
     return true;

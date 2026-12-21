@@ -152,7 +152,7 @@ export function NavigationLab() {
             {lesson === "proof" && plan ? <p><b>{plan.status === "infeasible" ? "Proven infeasible" : plan.status === "not_found" ? "Search budget exhausted" : "Search complete"}</b></p> : null}
             <p>{resultText}</p>
           </div>
-          <Link className={styles.labInlineLink} href={`/studio?scenario=${scene.id}`}>Explore the preset in Studio <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className={styles.labInlineLink} href={`/studio?scenario=${scene.id}`} prefetch={false}>Explore the preset in Studio <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </div>
     </section>

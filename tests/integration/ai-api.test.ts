@@ -22,13 +22,16 @@ const request = (value: unknown = validInput, headers?: HeadersInit) => {
 const mockFailure = { code: "AI_PROVIDER_FAILED", message: "Try Manual mode.", events: [] };
 
 describe("studio AI request boundary", () => {
-  test("defaults to disabled and omits provider configuration from availability", async () => {
+  test("defaults to disabled, keeps Vercel manual-only, and omits provider configuration", async () => {
     const run = vi.fn().mockResolvedValue(mockFailure);
     const service = createAiService(run);
     expect(await service.status({}).json()).toMatchObject({ available: false });
     expect(await service.status(offlineEnv).json()).toEqual({ available: true });
     const disabled = await service.navigate(request(), {});
     expect(disabled.status).toBe(503);
+    const vercel = { ...offlineEnv, VERCEL: "1" };
+    expect(await service.status(vercel).json()).toMatchObject({ available: false });
+    expect(await service.navigate(request(), vercel)).toMatchObject({ status: 503 });
     expect(run).not.toHaveBeenCalled();
   });
 

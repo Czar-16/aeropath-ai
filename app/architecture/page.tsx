@@ -14,7 +14,7 @@ export default function Architecture() {
   return (
     <EducationPage
       title={<>One engine. <span>Three ways in.</span></>}
-      description="The manual Studio, optional AI interface, and command line share the same pathfinding and geometry. Each returns evidence for the routes it ranks or the constraints it cannot satisfy."
+      description="The manual Studio, optional local AI interface, and command line share the same pathfinding and geometry. Each returns evidence for the routes it ranks or the constraints it cannot satisfy."
       art={
         <div className={styles.heroDiagram} data-diagram="architecture" aria-hidden="true">
           <div className={styles.diagramSources}>
@@ -36,7 +36,7 @@ export default function Architecture() {
           <article><h3>Persistence and traces</h3><p>Studio scenes and waypoint drafts save in the browser or as portable JSON. The inspector exposes search and validation details. The CLI keeps effective constraints in a local session file.</p></article>
         </div>
         <div className={styles.finalActions}>
-          <Link className="public-button public-button-primary" href="/studio">Open Studio <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="public-button public-button-primary" href="/studio" prefetch={false}>Open Studio <ArrowRight size={17} aria-hidden="true" /></Link>
           <a className="public-button" href="https://github.com/Czar-16/aeropath-ai/blob/main/ARCHITECTURE.md">Read Repository Docs <ArrowUpRight size={16} aria-hidden="true" /></a>
         </div>
       </section>

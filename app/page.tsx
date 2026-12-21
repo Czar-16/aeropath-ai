@@ -63,9 +63,9 @@ export default function Home() {
             <div className={styles.heroCopy} data-enter>
               <p className={styles.eyebrow}><Route size={16} aria-hidden="true" /> 3D navigation playground</p>
               <h1 id="hero-title">Find your way through any <span>space.</span></h1>
-              <p className={styles.heroDescription}>Build a miniature world, then watch AI tools, A* pathfinding, and geometry find and verify routes through it.</p>
+              <p className={styles.heroDescription}>Build a miniature world, then watch A* pathfinding and geometry find and verify routes through it.</p>
               <div className={styles.actions}>
-                <Link className="public-button public-button-primary" href="/studio">Explore the Studio <ArrowRight size={17} aria-hidden="true" /></Link>
+                <Link className="public-button public-button-primary" href="/studio" prefetch={false}>Explore the Studio <ArrowRight size={17} aria-hidden="true" /></Link>
                 <Link className="public-button" href="/how-it-works">See How It Works</Link>
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function Home() {
               <div className={styles.agentIntro}>
                 <div>
                   <h2 id="agent-title">Meet the AI navigation agent.</h2>
-                  <p>Describe what you want to change or find. The optional agent interprets the request and chooses which tools to call. The navigation engine calculates the coordinates and validates the result.</p>
+                  <p>When you run AeroPath locally, the optional agent can interpret a request and choose which tools to call. The navigation engine calculates the coordinates and validates the result.</p>
                 </div>
                 <blockquote className={styles.agentRequest}><MessageSquareText size={24} aria-hidden="true" /> <p>“Find three routes, stay below the altitude limit, and recommend the one with the greatest clearance.”</p></blockquote>
               </div>
@@ -141,7 +141,7 @@ export default function Home() {
           <div className={styles.scenarios}>
             {presets.map(({ name, description, scene }) => (
               <article key={scene.id} className={styles.scenario}>
-                <Link href={`/studio?scenario=${scene.id}`} aria-label={`Open ${name} in Studio`}>
+                <Link href={`/studio?scenario=${scene.id}`} prefetch={false} aria-label={`Open ${name} in Studio`}>
                   <WorldIllustration scene={scene} variant="card" className={styles.scenarioArt} />
                   <div className={styles.scenarioText}>
                     <div><h3>{name}</h3><p>{description}</p></div>
@@ -172,7 +172,7 @@ export default function Home() {
             <div><dt>Passing unit tests</dt><dd><strong>350</strong><span>Includes 335 inherited engine and CLI tests and 3 new playback checks.</span></dd></div>
             <div><dt>Mocked AI integration tests</dt><dd><strong>15</strong><span>Provider and service checks.</span></dd></div>
             <div><dt>Demonstration worlds</dt><dd><strong>{presets.length}</strong><span>Each opens in the Studio.</span></dd></div>
-            <div><dt>Distinct routes</dt><dd><strong>Up to 3</strong><span>Validated in manual or optional AI mode.</span></dd></div>
+            <div><dt>Distinct routes</dt><dd><strong>Up to 3</strong><span>Validated by the navigation engine.</span></dd></div>
           </dl>
         </section>
 
@@ -181,7 +181,7 @@ export default function Home() {
             <div className={styles.finalCopy}>
               <h2 id="final-title">Ready to find your own path?</h2>
               <p>Move an obstacle. Try a different rule. See where your route goes.</p>
-              <Link className="public-button public-button-primary" href="/studio">Launch Studio <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link className="public-button public-button-primary" href="/studio" prefetch={false}>Launch Studio <ArrowRight size={17} aria-hidden="true" /></Link>
             </div>
             <WorldIllustration scene={openScene} paths={openRoute ? [{ points: openRoute.waypoints, color: "#3447D4" }] : undefined} className={styles.finalArt} />
           </div>

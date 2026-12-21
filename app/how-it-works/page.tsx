@@ -82,7 +82,7 @@ export default function HowItWorks() {
           ))}
         </div>
         <div className={styles.finalActions}>
-          <Link className="public-button public-button-primary" href="/studio">Launch Studio <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="public-button public-button-primary" href="/studio" prefetch={false}>Launch Studio <ArrowRight size={17} aria-hidden="true" /></Link>
           <Link className="public-button" href="/#route-comparison">Compare Routes</Link>
         </div>
       </section>

@@ -13,6 +13,6 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const { scenario } = await searchParams;
   const demoScene = typeof scenario === "string" ? presets.find(({ scene }) => scene.id === scenario)?.scene : undefined;
   return <div className={`${brand.theme} studio-page`}>
-    <Studio key={demoScene?.id ?? "workspace"} demoScene={demoScene} />
+    <Studio key={demoScene?.id ?? "workspace"} demoScene={demoScene} showAi={process.env.VERCEL !== "1"} />
   </div>;
 }

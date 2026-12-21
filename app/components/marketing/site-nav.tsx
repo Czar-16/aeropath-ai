@@ -31,7 +31,7 @@ export function SiteNav() {
         </Link>
         <nav className="site-nav" aria-label="Primary">
           {links.map(({ href, label }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
+            <Link key={href} href={href} prefetch={href === "/studio" ? false : undefined} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
         <div className="site-actions">
@@ -39,7 +39,7 @@ export function SiteNav() {
             <Code2 size={17} aria-hidden="true" /><span>GitHub</span>
           </a>
           {!isStudio && (
-            <Link className="public-button public-button-primary site-launch" href="/studio">
+            <Link className="public-button public-button-primary site-launch" href="/studio" prefetch={false}>
               Launch Studio <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           )}

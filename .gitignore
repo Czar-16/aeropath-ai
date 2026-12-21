@@ -1,11 +1,17 @@
 node_modules/
 dist/
 coverage/
+/out/
+/.cache/
+.eslintcache
 
 .env
 .env.*
 !/.env.example
 .envrc
+.envrc.*
+.direnv/
+/.npmrc
 *.key
 *.pem
 *.p12
