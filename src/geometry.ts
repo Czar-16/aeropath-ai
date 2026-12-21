@@ -46,21 +46,26 @@ export function interpolatePoint(
   ];
 }
 
-export function pointToAabbDistance(point: Point3, box: Aabb): number {
+export function closestPointOnBox(point: Point3, box: Aabb): Point3 {
   // Clamping each coordinate gives the nearest point anywhere in the closed box.
-  const nearest: Point3 = [
+  return [
     clamp(point[0], box.min[0], box.max[0]),
     clamp(point[1], box.min[1], box.max[1]),
     clamp(point[2], box.min[2], box.max[2]),
   ];
-  return distance3D(point, nearest);
+}
+
+export function pointToAabbDistance(point: Point3, box: Aabb): number {
+  return distance3D(point, closestPointOnBox(point, box));
 }
 
 export function segmentToAabbDistance(
   start: Point3,
   end: Point3,
   box: Aabb,
+  witness?: { fraction: number },
 ): number {
+  if (witness) witness.fraction = 0;
   const direction = subtract(end, start);
   let minimum = pointToAabbDistance(start, box);
   if (minimum === 0 || direction.every((component) => component === 0))
@@ -80,10 +85,9 @@ export function segmentToAabbDistance(
   for (let i = 1; i < cuts.length; i++) {
     const left = cuts[i - 1];
     const right = cuts[i];
-    minimum = Math.min(
-      minimum,
-      pointToAabbDistance(interpolatePoint(start, end, right), box),
-    );
+    const boundaryDistance = pointToAabbDistance(interpolatePoint(start, end, right), box);
+    if (witness && boundaryDistance < minimum) witness.fraction = right;
+    minimum = Math.min(minimum, boundaryDistance);
     if (minimum === 0) return 0;
 
     const midpoint = left + (right - left) / 2;
@@ -102,7 +106,9 @@ export function segmentToAabbDistance(
     // Normalize the slope first to avoid squaring very large or small values.
     const speed = Math.hypot(...slope);
     if (speed === 0) {
-      minimum = Math.min(minimum, Math.hypot(...offset));
+      const constantDistance = Math.hypot(...offset);
+      if (witness && constantDistance < minimum) witness.fraction = midpoint;
+      minimum = Math.min(minimum, constantDistance);
     } else {
       const unitSlope: Point3 = [
         slope[0] / speed,
@@ -111,10 +117,9 @@ export function segmentToAabbDistance(
       ];
       const stationary = midpoint - dot(offset, unitSlope) / speed;
       if (stationary > left && stationary < right) {
-        minimum = Math.min(
-          minimum,
-          pointToAabbDistance(interpolatePoint(start, end, stationary), box),
-        );
+        const interiorDistance = pointToAabbDistance(interpolatePoint(start, end, stationary), box);
+        if (witness && interiorDistance < minimum) witness.fraction = stationary;
+        minimum = Math.min(minimum, interiorDistance);
       }
     }
     if (minimum === 0) return 0;

@@ -64,7 +64,7 @@ function inspectCallObject(value: unknown, tools: readonly ModelTool[]) {
 }
 
 export async function verifyInitialGroqTurn(
-  env = process.env, transport: typeof fetch = globalThis.fetch,
+  env: Record<string, string | undefined> = process.env, transport: typeof fetch = globalThis.fetch,
 ) {
   const config = readProviderConfig(env);
   if (config.provider !== "openai-compatible" || config.baseUrl !== "https://api.groq.com/openai/v1" ||

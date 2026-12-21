@@ -2,6 +2,7 @@ import type { EffectiveConstraints, Preference } from "./contracts.ts";
 import type { Point3 } from "./geometry.ts";
 import { compareRouteDistinctness } from "./route-distinctness.ts";
 import type { RouteDistinctness } from "./route-distinctness.ts";
+import type { RoutePolicy } from "./route-validator.ts";
 import { validateRoute } from "./route-validator.ts";
 import type { RouteValidationResult } from "./route-validator.ts";
 
@@ -93,19 +94,21 @@ function chooseSet(sets: RouteCandidate[][], preference: Preference): RouteCandi
 export class RouteCandidatePool {
   private readonly constraints: EffectiveConstraints;
   private readonly capacity: number;
+  private readonly policy: RoutePolicy;
   private readonly candidates: RouteCandidate[] = [];
   private readonly cache = new Map<string, CandidateComparison>();
 
-  constructor(constraints: EffectiveConstraints, capacity = MAX_ROUTE_CANDIDATES) {
+  constructor(constraints: EffectiveConstraints, capacity = MAX_ROUTE_CANDIDATES, policy: RoutePolicy = "distance") {
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > MAX_ROUTE_CANDIDATES) {
       throw new RangeError(`Candidate capacity must be between 1 and ${MAX_ROUTE_CANDIDATES}.`);
     }
     this.constraints = structuredClone(constraints);
     this.capacity = capacity;
+    this.policy = policy;
   }
 
   consider(waypoints: readonly Point3[]): CandidateDecision {
-    const validation = validateRoute(waypoints, this.constraints);
+    const validation = validateRoute(waypoints, this.constraints, this.policy);
     if (validation.status !== "valid" || validation.metrics.length_m === null) {
       return { outcome: "invalid", validation };
     }

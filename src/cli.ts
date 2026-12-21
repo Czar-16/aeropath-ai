@@ -16,7 +16,7 @@ import type { AgentOptions } from "./agent.ts";
 
 interface CliOptions {
   model?: ToolCallingModel;
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   agentOptions?: Pick<AgentOptions, "search" | "wait">;
   stderr?: (message: string) => void;
   stdout?: (message: string) => void;

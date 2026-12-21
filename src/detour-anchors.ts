@@ -2,7 +2,8 @@ import type { EffectiveConstraints } from "./contracts.ts";
 import { distance3D, interpolatePoint, pointToAabbDistance, segmentToAabbDistance } from "./geometry.ts";
 import type { Aabb, Point3 } from "./geometry.ts";
 import { DISTINCT_DISTANCE_M } from "./route-distinctness.ts";
-import { ROUTE_TOLERANCE_M } from "./route-validator.ts";
+import type { RoutePolicy } from "./route-validator.ts";
+import { ROUTE_TOLERANCE_M, clearanceAllowed } from "./route-validator.ts";
 
 const AXES = [0, 1, 2] as const;
 const MAX_ANCHOR_PROBES = 64;
@@ -58,7 +59,7 @@ function withCoordinate(point: Point3, axis: Axis, coordinate: number): Point3 {
   return result;
 }
 
-function anchorsAllowed(anchors: readonly Point3[], constraints: EffectiveConstraints, clearance: number): boolean {
+function anchorsAllowed(anchors: readonly Point3[], constraints: EffectiveConstraints, clearance: number, policy: RoutePolicy): boolean {
   let previous = constraints.start;
   let distance = 0;
   for (const anchor of anchors) {
@@ -69,7 +70,7 @@ function anchorsAllowed(anchors: readonly Point3[], constraints: EffectiveConstr
       ) ||
       !constraints.obstacles.every((box) => {
         const gap = pointToAabbDistance(anchor, box);
-        return Number.isFinite(gap) && gap >= clearance - ROUTE_TOLERANCE_M;
+        return clearanceAllowed(gap, clearance, policy);
       })) return false;
     distance += distance3D(previous, anchor);
     previous = anchor;
@@ -85,6 +86,7 @@ export function findDetourAnchors(
   direction: DetourDirection,
   wide: boolean,
   clearance: number,
+  policy: RoutePolicy = "distance",
 ): Point3[] | null {
   const { axis, sign } = direction;
   const { reference, focus } = section;
@@ -95,13 +97,14 @@ export function findDetourAnchors(
   const origin = reference[axis];
   const coordinates = new Set([limit, origin / 2 + limit / 2, origin + sign * DISTINCT_DISTANCE_M]);
 
+  const probeClearance = policy === "contact-free" ? Math.max(clearance, 2 * ROUTE_TOLERANCE_M) : clearance;
   for (const box of constraints.obstacles) {
     // Project the reference onto the obstacle along this axis. The distance
     // left in the other two axes determines how far its clearance extends
     // along this line, by the Pythagorean theorem.
     const perpendicular = pointToAabbDistance(withCoordinate(reference, axis, box.min[axis]), box);
-    if (perpendicular < clearance) {
-      const radius = clearance * Math.sqrt(1 - (perpendicular / clearance) ** 2);
+    if (perpendicular < probeClearance) {
+      const radius = probeClearance * Math.sqrt(1 - (perpendicular / probeClearance) ** 2);
       coordinates.add(box.min[axis] - radius);
       coordinates.add(box.max[axis] + radius);
     }
@@ -113,7 +116,7 @@ export function findDetourAnchors(
   offsets.sort((a, b) => (wide ? -sign : sign) * (a - b));
   for (const coordinate of offsets.slice(0, MAX_ANCHOR_PROBES)) {
     const anchor = withCoordinate(reference, axis, coordinate);
-    if (!anchorsAllowed([anchor], constraints, clearance)) continue;
+    if (!anchorsAllowed([anchor], constraints, clearance, policy)) continue;
     if (wide && focus !== null) {
       // Keep the detour on this side across the obstacle, when both ends of
       // the corridor are usable. Order the anchors in the direction of travel.
@@ -125,7 +128,7 @@ export function findDetourAnchors(
       if (lower < upper) {
         const pair = [lower, upper].map((position) => withCoordinate(anchor, progress, position));
         if (start > goal) pair.reverse();
-        if (anchorsAllowed(pair, constraints, clearance)) return pair;
+        if (anchorsAllowed(pair, constraints, clearance, policy)) return pair;
       }
     }
     return [anchor];

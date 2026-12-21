@@ -1,8 +1,8 @@
 import type { EffectiveConstraints } from "./contracts.ts";
 import { distance3D, segmentToAabbDistance } from "./geometry.ts";
 import type { Point3 } from "./geometry.ts";
-import { MAX_WAYPOINTS, ROUTE_TOLERANCE_M, validateRoute } from "./route-validator.ts";
-import type { RouteMetrics, RouteValidationIssue } from "./route-validator.ts";
+import { MAX_WAYPOINTS, ROUTE_TOLERANCE_M, clearanceAllowed, validateRoute } from "./route-validator.ts";
+import type { RouteMetrics, RoutePolicy, RouteValidationIssue } from "./route-validator.ts";
 import { buildSearchGrid } from "./search-grid.ts";
 import type { SearchGrid } from "./search-grid.ts";
 
@@ -30,6 +30,8 @@ export interface SearchValidation {
 }
 
 export interface RouteSearchOptions {
+  readonly policy?: RoutePolicy;
+  readonly onExpanded?: (point: Point3, expansion: number) => void;
   readonly onValidation?: (event: SearchValidation) => void;
   readonly profile?: Partial<SearchProfile>;
   /** Optional waypoints that must be visited in order and kept in the route. */
@@ -159,6 +161,7 @@ function searchLeg(
   goal: Point3,
   budget: LegBudget,
   edgeAllowed: EdgeCheck,
+  onExpanded?: RouteSearchOptions["onExpanded"],
 ): LegResult {
   const heuristic = distance3D(start, goal);
   const estimatedTotal = budget.travelled + heuristic;
@@ -185,6 +188,7 @@ function searchLeg(
     }
     if (expanded >= budget.maxExpansions) return { reason: "expansion_limit", expanded };
     expanded++;
+    onExpanded?.(current.point, expanded);
 
     for (const neighbor of grid.neighbors(current.id)) {
       const cost = current.cost + distance3D(current.point, neighbor.point);
@@ -239,7 +243,7 @@ export function generateRoute(
   const requiredPoints = [constraints.start, ...(options.requiredAnchors ?? []), constraints.goal];
   const edgeAllowed: EdgeCheck = (start, end) => constraints.obstacles.every((box) => {
     const distance = segmentToAabbDistance(start, end, box);
-    return Number.isFinite(distance) && distance >= searchClearanceM - ROUTE_TOLERANCE_M;
+    return clearanceAllowed(distance, searchClearanceM, options.policy ?? "distance");
   });
 
   let nodesExpanded = 0;
@@ -251,7 +255,7 @@ export function generateRoute(
   // Convex bounds and altitude constraints only need waypoint checks. The
   // clearance of each segment needs a continuous distance calculation.
   const validate = (stage: SearchValidation["stage"], points: Point3[]) => {
-    const result = validateRoute(points, constraints);
+    const result = validateRoute(points, constraints, options.policy);
     options.onValidation?.({ stage, status: result.status, failedChecks: result.issues.map(({ check }) => check) });
     return result;
   };
@@ -288,7 +292,9 @@ export function generateRoute(
     return failure("distance_budget", "Straight-line distances between required points exceed the distance budget.");
   }
 
-  const grid = buildSearchGrid(constraints, requiredPoints, searchClearanceM, profile.resolutionM, profile.maxCoordinatesPerAxis);
+  const grid = buildSearchGrid(constraints, requiredPoints,
+    options.policy === "contact-free" ? Math.max(searchClearanceM, 2 * ROUTE_TOLERANCE_M) : searchClearanceM,
+    profile.resolutionM, profile.maxCoordinatesPerAxis);
   if (grid === null) return failure("grid_limit", "The grid limits cannot accommodate the required coordinates.");
   gridAxisCounts = grid.axisCounts;
 
@@ -301,7 +307,7 @@ export function generateRoute(
       remainingDistanceLowerBound: remainingDistances[i],
       maxDistance,
       maxExpansions: profile.maxExpansions - nodesExpanded,
-    }, edgeAllowed);
+    }, edgeAllowed, options.onExpanded && ((point, expansion) => options.onExpanded?.(point, nodesExpanded + expansion)));
     nodesExpanded += leg.expanded;
     if ("reason" in leg) {
       const messages = {

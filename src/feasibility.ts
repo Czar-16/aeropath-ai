@@ -1,6 +1,7 @@
 import type { EffectiveConstraints, Obstacle } from "./contracts.ts";
 import { distance3D, pointToAabbDistance } from "./geometry.ts";
 import type { Aabb, Point3 } from "./geometry.ts";
+import type { RoutePolicy } from "./route-validator.ts";
 import { ROUTE_TOLERANCE_M } from "./route-validator.ts";
 
 const AXES = [0, 1, 2] as const;
@@ -171,7 +172,7 @@ function checkWall(
 }
 
 /** Check sufficient conditions for infeasibility using parsed effective constraints. */
-export function checkFeasibility(constraints: EffectiveConstraints): FeasibilityResult {
+export function checkFeasibility(constraints: EffectiveConstraints, policy: RoutePolicy = "distance"): FeasibilityResult {
   const { bounds, start, goal, obstacles } = constraints;
   const min: Point3 = [bounds.min[0] - ROUTE_TOLERANCE_M, bounds.min[1] - ROUTE_TOLERANCE_M, bounds.min[2] - ROUTE_TOLERANCE_M];
   const max: Point3 = [bounds.max[0] + ROUTE_TOLERANCE_M, bounds.max[1] + ROUTE_TOLERANCE_M, bounds.max[2] + ROUTE_TOLERANCE_M];
@@ -186,7 +187,8 @@ export function checkFeasibility(constraints: EffectiveConstraints): Feasibility
     };
   }
 
-  const requiredDistanceM = constraints.clearance - ROUTE_TOLERANCE_M;
+  const requiredDistanceM = Math.max(constraints.clearance - ROUTE_TOLERANCE_M,
+    policy === "contact-free" ? ROUTE_TOLERANCE_M : -Infinity);
   for (const endpoint of ["start", "goal"] as const) {
     const proof = checkEndpoint(endpoint, constraints, { min, max }, allowedMaxAltitudeM, requiredDistanceM);
     if (proof) return proof;
@@ -204,8 +206,7 @@ export function checkFeasibility(constraints: EffectiveConstraints): Feasibility
     };
   }
 
-  // The validator permits distance zero when the tolerated requirement is
-  // zero or negative. In that case an obstacle cannot prove separation.
+  // A positive lower bound allows a strict separating-plane certificate.
   if (requiredDistanceM > 0) {
     const operatingSpace: Aabb = { min, max: [max[0], max[1], operatingCeiling] };
     for (const obstacle of obstacles) {

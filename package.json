@@ -8,20 +8,46 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "node src/cli.ts",
+    "dev": "next dev --webpack --hostname 127.0.0.1",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "cli": "node src/cli.ts"
+    "cli": "node src/cli.ts",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint .",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "ajv": "^8.20.0",
     "dotenv": "^18.0.10",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
     "openai": "^7.76.0",
-    "zod": "^4.6.7"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
-    "typescript": "^7.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
 }

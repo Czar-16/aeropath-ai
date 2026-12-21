@@ -11,6 +11,7 @@ import { ProviderFailure } from "./llm-provider.ts";
 import type { AssistantMessage, ModelMessage, ModelTool, ProviderDiagnostic, ToolCallingModel } from "./llm-provider.ts";
 import { generateRoute } from "./pathfinder.ts";
 import type { SearchValidation } from "./pathfinder.ts";
+import { explainDecision } from "./recommendation.ts";
 import { decideResultStatus } from "./result-status.ts";
 import type { ResultStatusDecision, UnrecoveredFailure } from "./result-status.ts";
 import type { CandidateComparison, RouteCandidate } from "./route-candidates.ts";
@@ -101,20 +102,6 @@ function newCandidateDistances(id: number, comparisons: readonly CandidateCompar
     if (distinctness.status === "measured") return { other, distinct: false, distance_m: distinctness.distanceM };
     return { other, distinct: null, reason: distinctness.status };
   });
-}
-
-function explain(decision: ResultStatusDecision, constraints: EffectiveConstraints | null): string {
-  if (decision.status === "error") return decision.error.message;
-  if (decision.status === "infeasible" || decision.status === "not_found") return decision.shortfall.reason;
-  const route = decision.routes[0];
-  const clearance = route.metrics.min_clearance_m === null
-    ? "unbounded obstacle clearance"
-    : `${route.metrics.min_clearance_m.toFixed(3)} m minimum obstacle clearance`;
-  const recommendation = `Route ${route.id} ranks first for the ${constraints?.preference ?? "shortest"} preference. It is ${route.metrics.length_m.toFixed(3)} m long with ${clearance}.`;
-  if (decision.status !== "partial") return recommendation;
-  const alternatives = constraints?.preference === "clearance"
-    ? " The alternatives must be distinct from the recommended route." : "";
-  return `${recommendation} ${decision.shortfall.reason}${alternatives}`;
 }
 
 function usableCalls(message: AssistantMessage | undefined): NonNullable<AssistantMessage["tool_calls"]> | null {
@@ -221,7 +208,7 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
     }
     events({ type: "decision", status: decision.status, attempts, routeCount: decision.routes.length });
     return {
-      ...decision, attempts, effectiveConstraints: constraints, explanation: explain(decision, constraints),
+      ...decision, attempts, effectiveConstraints: constraints, explanation: explainDecision(decision, constraints),
       diagnostics: { modelTurns, providerRequests, providerFailure, attemptedStrategies, generation, feasibility },
     };
   };

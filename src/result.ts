@@ -2,8 +2,7 @@ import type { AgentResult } from "./agent.ts";
 import { MAX_GENERATION_ATTEMPTS } from "./contracts.ts";
 import type { EffectiveConstraints } from "./contracts.ts";
 import type { UnrecoveredFailure } from "./result-status.ts";
-import { compareRouteDistinctness } from "./route-distinctness.ts";
-import { validateRoute } from "./route-validator.ts";
+import { verifyRoutes } from "./verified-routes.ts";
 import type { NavigationExecution } from "./session.ts";
 
 function envelope(sceneId: string | undefined, request: string, attempts: number, constraints: EffectiveConstraints | null) {
@@ -27,20 +26,7 @@ export function errorResult(sceneId: string | undefined, request: string, error:
 }
 
 function serializeRoutes(result: AgentResult, constraints: EffectiveConstraints) {
-  const ids = new Set<number>();
-  return result.routes.map((route, index) => {
-    const validation = validateRoute(route.waypoints, constraints);
-    if (validation.status !== "valid" || ids.has(route.id) ||
-      validation.metrics.length_m !== route.metrics.length_m ||
-      validation.metrics.min_clearance_m !== route.metrics.min_clearance_m) {
-      throw new Error("Route identity, validation or metrics are inconsistent.");
-    }
-    for (const earlier of result.routes.slice(0, index)) {
-      if (compareRouteDistinctness(earlier.waypoints, route.waypoints).distinct !== true) {
-        throw new Error("Selected routes must be pairwise distinct.");
-      }
-    }
-    ids.add(route.id);
+  return verifyRoutes(result.routes, constraints).map(({ route, validation }, index) => {
     const { bounds, altitude, distance, obstacle_clearance } = validation.checks;
     const clearance = route.metrics.min_clearance_m;
     return {

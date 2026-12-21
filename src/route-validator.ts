@@ -5,6 +5,12 @@ import { polylineLength, segmentToAabbDistance } from "./geometry.ts";
 import type { Aabb, Point3 } from "./geometry.ts";
 
 export const ROUTE_TOLERANCE_M = 1e-6;
+export type RoutePolicy = "distance" | "contact-free";
+
+export function clearanceAllowed(distance: number, clearance: number, policy: RoutePolicy): boolean {
+  return Number.isFinite(distance) && distance >= clearance - ROUTE_TOLERANCE_M &&
+    (policy === "distance" || distance > ROUTE_TOLERANCE_M);
+}
 const MIN_WAYPOINTS = 2;
 export const MAX_WAYPOINTS = 30;
 const waypointsSchema = z.array(coordinateSchema);
@@ -52,7 +58,7 @@ function samePoint(point: Point3, required: Point3): boolean {
   return point.every((coordinate, axis) => coordinate === required[axis]);
 }
 
-function insideBounds(point: Point3, bounds: Aabb): boolean {
+export function insideBounds(point: Point3, bounds: Aabb): boolean {
   return point.every((coordinate, axis) =>
     coordinate >= bounds.min[axis] - ROUTE_TOLERANCE_M &&
     coordinate <= bounds.max[axis] + ROUTE_TOLERANCE_M,
@@ -81,7 +87,7 @@ function measureClearance(
 }
 
 /** Validate a candidate against constraints already parsed by the input contract. */
-export function validateRoute(candidate: unknown, constraints: EffectiveConstraints): RouteValidationResult {
+export function validateRoute(candidate: unknown, constraints: EffectiveConstraints, policy: RoutePolicy = "distance"): RouteValidationResult {
   if (!Array.isArray(candidate)) {
     return {
       status: "invalid_candidate", checks: null, metrics: null,
@@ -116,7 +122,6 @@ export function validateRoute(candidate: unknown, constraints: EffectiveConstrai
   const aboveAltitude = waypoints.findIndex((point) => point[2] > constraints.max_altitude + ROUTE_TOLERANCE_M);
   const length = polylineLength(waypoints);
   const clearance = measureClearance(waypoints, constraints.obstacles);
-  const clearanceMinimum = constraints.clearance - ROUTE_TOLERANCE_M;
 
   const checks: RouteChecks = {
     start: samePoint(waypoints[0], constraints.start),
@@ -124,10 +129,8 @@ export function validateRoute(candidate: unknown, constraints: EffectiveConstrai
     bounds: outsideBounds === -1,
     altitude: aboveAltitude === -1,
     distance: Number.isFinite(length) && length <= constraints.max_distance + ROUTE_TOLERANCE_M,
-    // The brief uses distance ≥ clearance. Intersections have distance zero,
-    // so they pass at zero clearance, or if the tolerance covers the shortfall.
     obstacle_clearance: clearance.kind === "unbounded" ||
-      (clearance.kind === "measured" && clearance.distance >= clearanceMinimum),
+      (clearance.kind === "measured" && clearanceAllowed(clearance.distance, constraints.clearance, policy)),
   };
 
   const issues: RouteValidationIssue[] = [];
@@ -158,7 +161,8 @@ export function validateRoute(candidate: unknown, constraints: EffectiveConstrai
   } else if (clearance.kind === "measured" && !checks.obstacle_clearance) {
     issues.push({
       check: "obstacle_clearance",
-      message: `Segment ${clearance.segment} comes within ${clearance.distance} m of obstacle "${clearance.obstacleId}"; required clearance is ${constraints.clearance} m.`,
+      message: `Segment ${clearance.segment} comes within ${clearance.distance} m of obstacle "${clearance.obstacleId}"; required clearance is ${constraints.clearance} m.` +
+        (policy === "contact-free" && clearance.distance <= ROUTE_TOLERANCE_M ? " The segment contacts the obstacle." : ""),
     });
   }
 

@@ -8,4 +8,4 @@ Audit complete. The copied baseline passed 335 offline tests and type checking b
 
 ## Next step
 
-Implement the shared web contracts, browser worker, and contact-free route policy. Follow with the studio, AI API, and production verification.
+The browser worker and contact-free policy are tested (346 passing). Build the studio around versioned scene state, then integrate the server AI adapter and run browser and production checks.

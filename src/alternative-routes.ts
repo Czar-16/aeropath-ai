@@ -6,6 +6,7 @@ import { pointToAabbDistance } from "./geometry.ts";
 import type { Point3 } from "./geometry.ts";
 import { DEFAULT_SEARCH_PROFILE, FINE_SEARCH_PROFILE, generateRoute } from "./pathfinder.ts";
 import type { RouteSearchResult } from "./pathfinder.ts";
+import type { RoutePolicy } from "./route-validator.ts";
 import { RouteCandidatePool } from "./route-candidates.ts";
 import type { CandidateDecision, CandidateSelection } from "./route-candidates.ts";
 
@@ -22,6 +23,7 @@ export type AlternativeStrategy = {
 };
 
 export interface AlternativeRouteOptions {
+  readonly policy?: RoutePolicy;
   readonly maxAttempts?: number;
   readonly maxExpansionsPerSearch?: number;
   readonly clearanceIncreasesM?: readonly [number, number];
@@ -70,6 +72,7 @@ export class AlternativeRouteGenerator {
   private readonly section: ReturnType<typeof findDetourSection>;
   private readonly plan: readonly AlternativeStrategy[];
   private readonly pool: RouteCandidatePool;
+  private readonly policy: RoutePolicy;
   private readonly maxExpansions: number;
   private readonly search: typeof generateRoute;
   private readonly tried = new Set<string>();
@@ -96,7 +99,8 @@ export class AlternativeRouteGenerator {
     this.constraints = structuredClone(constraints);
     this.section = findDetourSection(this.constraints);
     this.plan = makePlan(detourDirections(this.section.axis), this.constraints, increases).slice(0, maxAttempts);
-    this.pool = new RouteCandidatePool(this.constraints, maxAttempts);
+    this.policy = options.policy ?? "distance";
+    this.pool = new RouteCandidatePool(this.constraints, maxAttempts, this.policy);
     this.maxExpansions = maxExpansions;
     this.search = options.search ?? generateRoute;
     this.endpointClearance = this.constraints.obstacles.reduce((closest, box) => Math.min(
@@ -128,7 +132,7 @@ export class AlternativeRouteGenerator {
     let anchors: readonly Point3[] = [];
     if (strategy.kind === "near_detour" || strategy.kind === "wide_detour") {
       const detour = findDetourAnchors(this.constraints, this.section, strategy.direction,
-        strategy.kind === "wide_detour", searchClearanceM);
+        strategy.kind === "wide_detour", searchClearanceM, this.policy);
       if (detour === null) {
         return { attempt, strategy: structuredClone(strategy), anchors, search: null, candidate: null, outcome: "no_anchor" };
       }
@@ -143,7 +147,7 @@ export class AlternativeRouteGenerator {
     const result = this.search(this.constraints, {
       profile: { ...profile, maxExpansions: this.maxExpansions },
       requiredAnchors: anchors,
-      searchClearanceM,
+      searchClearanceM, policy: this.policy,
     });
     this.searches++;
     this.expansions += result.diagnostics.nodesExpanded;
