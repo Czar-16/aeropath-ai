@@ -4,10 +4,21 @@
 | --- | --- |
 | Audit and isolate | Complete. Read and verified the copied baseline, set up a Git root and GitHub remote, audited skills, and recorded workflow. |
 | Rebrand and preserve | Complete. Removed company artifacts from the copy, authored replacement fixtures and CLI schema, and retained 335 passing tests in `b3c7621`. |
-| Shared navigation | Complete for core integration. Browser worker, original presets, engine contact policy, actual expansion sampling, and result verification landed in `6bdd113`. Unit coverage is 346 tests. |
-| Studio | Initial implementation complete. Scene editing, history, storage, worker results, comparison, viewport controls, route playback, proof displays, and inspector are present. Browser acceptance and final design review are pending. |
-| AI | Server endpoints and native agent isolation implemented with configured-only access, bounded execution, and limited traces. All 15 offline integration tests passed. UI/browser and final pre-push verification are pending. |
-| Portfolio pages | Landing, interactive lesson lab, architecture, original favicon, generated OG image, and copy are implemented. Desktop and mobile preview smoke checks were performed. Final portfolio screenshots and studio QA are pending. |
-| Release verification | Production build passed. Pending automated Playwright suite, production browser acceptance, final credential/history scan, portfolio captures, and push to `Czar-16/aeropath-ai`. Deployment requires separate approval. |
+| Shared navigation | Complete. The browser worker, presets, contact policy, actual expansion sampling, and result verification landed in `6bdd113`. |
+| Studio | Production Chromium verified planning, scene history and storage, preference comparison, 3D and 2D viewport edits, playback, proof display, and the mobile panel flow. |
+| AI | Configured-only access, bounded execution, and limited traces are implemented. Service tests use offline models and loopback HTTP. Browser tests cover the disabled endpoint and intercept assisted-mode requests. |
+| Portfolio | The landing page, interactive lessons, architecture, favicon, and social image are implemented. Desktop and mobile Studio captures and the wall proof are in the [portfolio](docs/portfolio.md#studio-captures). |
 
-Use the [handoff](HANDOFF.md) to resume with the production-path Playwright test.
+## Release verification
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed. |
+| `npm run lint` | Passed. |
+| `npm test` | 347 tests passed across 16 files. |
+| `npm run test:integration` | 15 tests passed using test models and loopback provider requests. |
+| `npm run build` | Production Webpack build passed. |
+| `npm run test:e2e` | 15 Chromium tests passed against the production server. |
+| Repository review | Scanned the working tree and reachable Git history for credentials and assignment artifacts. |
+
+See the [handoff](HANDOFF.md) for the release checkpoint.

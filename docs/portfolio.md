@@ -1,4 +1,4 @@
-# AeroPath AI portfolio copy
+# AeroPath AI portfolio
 
 ## Short description
 
@@ -16,4 +16,23 @@ Manual mode runs in a browser worker without provider credentials. Optional AI m
 - **Stack** TypeScript, Next.js App Router, React Three Fiber, Three.js, Drei, Zustand, Zod, Tailwind CSS, Motion, Vitest, and Playwright
 - **Repository** [Czar-16/aeropath-ai](https://github.com/Czar-16/aeropath-ai)
 - **Social preview** The application renders a 1200 × 630 Open Graph and Twitter image using the planner’s Central Obstacle routes.
-- **Screenshot subjects** Desktop studio with the Central Obstacle preset, mobile studio with the viewport and controls, and the separating-wall proof from Impossible Crossing.
+
+## Studio captures
+
+### Desktop studio
+
+Central Obstacle shows three validated routes through the same scene, with length and minimum clearance for each route.
+
+![Desktop Navigation Studio with the Central Obstacle scene, three ranked routes, and the inspector](screenshots/studio-desktop.png)
+
+### Mobile studio
+
+The mobile viewport keeps playback and route generation within reach. Scene editing, rankings, and analysis have their own panels.
+
+![Mobile Navigation Studio with a 3D route preview and viewport, scene, routes, and inspector controls](screenshots/studio-mobile.png)
+
+### Separating-wall proof
+
+Impossible Crossing proves that the start and goal lie on opposite sides of a blocked cross-section. The studio shows the separating plane and reports zero search attempts.
+
+![Impossible Crossing showing the separating plane and proof evidence](screenshots/infeasibility-proof.png)
