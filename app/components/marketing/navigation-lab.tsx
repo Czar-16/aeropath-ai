@@ -1,29 +1,32 @@
 "use client";
 
-import { ArrowRight, ScanLine } from "lucide-react";
+import { ArrowRight, Grid2X2, Ruler, ScanLine, Shield } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { presets } from "../../../src/studio/presets";
 import type { Plan } from "../../../src/studio/plan";
 import { Viewport } from "../viewport/viewport";
 import { usePlanner } from "../studio/use-planner";
-import styles from "./marketing.module.css";
+import styles from "./education.module.css";
 
 const lessons = {
   search: {
     label: "A* Search",
+    Icon: Grid2X2,
     title: "Follow the search",
-    description: "A* expands grid points in order of the cost already travelled plus an estimate of what remains. Every connecting segment still has to clear the obstacles.",
+    description: "Try a scene and choose a search attempt to see the grid points that A* visited on its way toward the goal.",
   },
   clearance: {
     label: "Clearance",
+    Icon: Ruler,
     title: "Measure the tightest gap",
-    description: "Clearance measures the smallest distance from any point on a route to any box. The witness line marks the pair of points that sets that distance.",
+    description: "Raise the minimum gap and see what fits between the walls. The witness line connects the closest points on the recommended path and an obstacle.",
   },
   proof: {
     label: "Feasibility",
-    title: "Check what geometry rules out",
-    description: "A wall can block every point of a plane separating the endpoints. A distance limit can rule out even the straight line. Grid exhaustion means the bounded search ran out of options.",
+    Icon: Shield,
+    title: "Can anything get through?",
+    description: "Try a wall that blocks an entire cross-section, a distance limit shorter than the direct route, or a case where search reaches its budget.",
   },
 };
 type Lesson = keyof typeof lessons;
@@ -67,14 +70,30 @@ export function NavigationLab() {
   const resultText = error || (busy || !plan ? "Running experiment…" : plan.explanation);
 
   return (
-    <section className={styles.terminalSection} aria-label="Interactive navigation experiments">
-      <div className={styles.terminalTitle}><ScanLine size={15} aria-hidden="true" /> Planner Experiments</div>
-      <div className={styles.labNav} role="group" aria-label="Experiment">
-        {lessonKeys.map((key) => <button type="button" key={key} aria-pressed={lesson === key} onClick={() => setLesson(key)}>{lessons[key].label}</button>)}
-      </div>
+    <section className={styles.experiment} aria-label="Interactive navigation experiments">
+      <header className={styles.experimentBar}>
+        <div className={styles.experimentLabel}><ScanLine size={17} aria-hidden="true" /> Planner experiments</div>
+        <div className={styles.labNav} role="group" aria-label="Experiment">
+          {lessonKeys.map((key) => {
+            const { Icon, label } = lessons[key];
+            return <button type="button" key={key} aria-pressed={lesson === key} onClick={() => setLesson(key)}><Icon size={15} aria-hidden="true" />{label}</button>;
+          })}
+        </div>
+      </header>
       <div className={styles.labBody}>
         <div className={styles.labVisual}>
-          <Viewport scene={scene} routes={plan?.routes} selected={route?.id} recommended={plan?.recommended} explored={lesson === "search" ? sample?.points : undefined} proof={plan?.proof} showClearance={lesson === "clearance"} compact />
+          <Viewport
+            key={lesson}
+            scene={scene}
+            routes={plan?.routes}
+            selected={route?.id}
+            recommended={plan?.recommended}
+            explored={lesson === "search" ? sample?.points : undefined}
+            proof={plan?.proof}
+            showClearance={lesson === "clearance"}
+            defaultDisplayMode={lesson === "search" ? "playground" : "technical"}
+            compact
+          />
         </div>
         <div className={styles.labPanel}>
           <div>
@@ -124,13 +143,13 @@ export function NavigationLab() {
               </label>
             )}
           </div>
-          <div className={styles.labResults} aria-live="polite">
+          <div className={styles.labResults} data-tone={lesson === "proof" && plan ? "proof" : undefined} aria-live="polite">
             {lesson === "search" && sample ? <p><b>{count.format(sample.expanded)}</b> expanded nodes. The viewport plots <b>{count.format(sample.points.length)}</b> sampled points.</p> : null}
             {lesson === "clearance" && route?.closest ? <p><b>{decimal.format(route.closest.distance)}&nbsp;m</b> to {route.closest.obstacle} on segment {route.closest.segment + 1}.</p> : null}
             {lesson === "proof" && plan ? <p><b>{plan.status === "infeasible" ? "Proven infeasible" : plan.status === "not_found" ? "Search budget exhausted" : "Search complete"}</b></p> : null}
             <p>{resultText}</p>
           </div>
-          <Link className={styles.labInlineLink} href="/studio">Open Studio <ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link className={styles.labInlineLink} href={`/studio?scenario=${scene.id}`}>Explore the preset in Studio <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
       </div>
     </section>

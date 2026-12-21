@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, Box, Braces, Check, Cpu, Database, Layers3, ListFilter, Terminal } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Box, Layers3, Monitor, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
+import { ExecutionPaths } from "../components/marketing/execution-paths";
 import { SiteFooter } from "../components/marketing/site-footer";
-import styles from "../components/marketing/marketing.module.css";
+import styles from "../components/marketing/education.module.css";
 
 export const metadata: Metadata = {
   title: "Architecture",
@@ -13,39 +14,35 @@ export default function Architecture() {
   return (
     <>
       <main id="main-content" className={`public-main public-wrap ${styles.documentPage}`} tabIndex={-1}>
-        <header className={styles.documentHead} data-enter>
-          <span className="technical-label"><Layers3 size={16} aria-hidden="true" /> System Design</span>
-          <h1 className="technical-heading">Architecture</h1>
-          <p className="technical-description">One deterministic navigation engine serves the browser studio, the native tool-calling agent, and the CLI. Each interface uses the same route metrics and proof logic.</p>
-        </header>
-        <section className={styles.terminalSection} aria-labelledby="execution-paths">
-          <h2 id="execution-paths" className={styles.terminalTitle}><Braces size={15} aria-hidden="true" /> Execution Paths</h2>
-          <div className={styles.archDiagram}>
-            <div className={styles.archEntry}>
-              <div className={styles.archNode}><Cpu size={18} aria-hidden="true" /><strong>Manual Studio</strong><span>Next.js UI → browser worker</span></div>
-              <div className={styles.archNode}><Braces size={18} aria-hidden="true" /><strong>AI Studio</strong><span>Server endpoint → isolated Node agent</span></div>
-              <div className={styles.archNode}><Terminal size={18} aria-hidden="true" /><strong>CLI</strong><span>Scene JSON → native tools</span></div>
+        <header className={styles.hero}>
+          <div>
+            <div className={styles.eyebrow}><Layers3 size={16} aria-hidden="true" /> Architecture</div>
+            <h1>One engine. <span>Three ways in.</span></h1>
+            <p>The manual Studio, optional AI interface, and command line share the same pathfinding and geometry. Each returns evidence for the routes it ranks or the constraints it cannot satisfy.</p>
+          </div>
+          <div className={styles.heroDiagram} data-diagram="architecture" aria-hidden="true">
+            <div className={styles.diagramSources}>
+              <span><Monitor size={15} /> Manual</span>
+              <span><Sparkles size={15} /> AI</span>
+              <span><Terminal size={15} /> CLI</span>
             </div>
-            <div className={styles.archConnector} aria-hidden="true" />
-            <section className={styles.archCore} aria-labelledby="engine-title">
-              <h2 id="engine-title">Shared TypeScript Engine</h2>
-              <div className={styles.archEngine}>
-                <div className={styles.archNode}><Box size={18} aria-hidden="true" /><strong>Feasibility</strong><span>Check endpoints, distance, and separating planes before search.</span></div>
-                <div className={styles.archNode}><ListFilter size={18} aria-hidden="true" /><strong>Bounded A*</strong><span>Generate candidates across a bounded set of strategies.</span></div>
-                <div className={styles.archNode}><Check size={18} aria-hidden="true" /><strong>Validation & Ranking</strong><span>Check continuous segments, route distinctness, and preference.</span></div>
-              </div>
-            </section>
+            <div className={styles.diagramConverge} />
+            <div className={styles.diagramEngine}><Box size={17} /> Engine</div>
+          </div>
+        </header>
+        <ExecutionPaths />
+        <section className={styles.sectionGap} aria-labelledby="system-boundaries">
+          <h2 className={styles.sectionHeading} id="system-boundaries">Where the boundaries are</h2>
+          <div className={styles.archNotes}>
+            <article><h3>Language and geometry</h3><p>Language model responses can vary. Given the same effective scene and search settings, the engine calculates the same path geometry and measurements. Provider configuration stays on the server.</p></article>
+            <article><h3>Different paths, measured</h3><p>The engine compares samples from each route against the other continuous polyline. It only keeps alternatives with a separation witness and ranks the accepted set by the chosen preference.</p></article>
+            <article><h3>Persistence and traces</h3><p>Studio scenes and waypoint drafts save in the browser or as portable JSON. The inspector exposes search and validation details. The CLI keeps effective constraints in a local session file.</p></article>
+          </div>
+          <div className={styles.finalActions}>
+            <Link className="public-button public-button-primary" href="/studio">Open Studio <ArrowRight size={17} aria-hidden="true" /></Link>
+            <a className="public-button" href="https://github.com/Czar-16/aeropath-ai/blob/main/ARCHITECTURE.md">Read Repository Docs <ArrowUpRight size={16} aria-hidden="true" /></a>
           </div>
         </section>
-        <div className={styles.archNotes}>
-          <article><h2>Deterministic output</h2><p>The engine derives metrics from waypoints and the scene. A proof records the geometric evidence. A budget shortfall records an unfinished search or a limited set of distinct routes.</p></article>
-          <article><h2>Provider boundary</h2><p>AI mode validates tool input, limits calls and retries, and keeps provider configuration on the server. Manual mode computes routes in a browser worker without credentials.</p></article>
-          <article><h2>Scene persistence</h2><p>Studio scenes and waypoint drafts save to browser storage or a portable JSON file. CLI sessions preserve effective constraints in a local file. Both expose structured traces.</p></article>
-        </div>
-        <div className={styles.archFooter}>
-          <Link className="public-button public-button-primary" href="/studio">Open Studio <ArrowRight size={17} aria-hidden="true" /></Link>
-          <a className="public-button" href="https://github.com/Czar-16/aeropath-ai/blob/main/ARCHITECTURE.md"><Database size={15} aria-hidden="true" /> Read Repository Docs <ArrowUpRight size={15} aria-hidden="true" /></a>
-        </div>
       </main>
       <SiteFooter />
     </>
