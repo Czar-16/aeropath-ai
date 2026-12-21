@@ -6,7 +6,7 @@ Use this repository on `main`. Run `git status --short --branch` and `git log -6
 
 The repository includes the independent CLI and fixtures, shared navigation engine, browser and server workers, 3D studio, landing page, and interactive lessons. The release acceptance suite is in `tests/e2e/` and runs against the production build. See [verification results](PROGRESS.md#release-verification) and [local commands](README.md#verify).
 
-**Release checkpoint.** Typecheck, lint, both Vitest suites, the production build, and Chromium Playwright passed. The [portfolio captures](docs/portfolio.md#studio-captures) show the Central Obstacle studio and Impossible Crossing proof. Confirm the published revision with `git ls-remote origin refs/heads/main`. Public deployment and paid provider access require separate approval.
+The visual redesign and release verification are complete on local `main`. Lint, typecheck, the production build, 350 unit tests, 15 mocked AI integration tests, and 18 Chromium Playwright tests passed. The audit covered Home, Studio, How It Works, and Architecture at 1440, 1024, 768, 390, and 320 px. The [portfolio](docs/portfolio.md#page-captures) links the final desktop and mobile PNGs. Public deployment and live provider performance remain unverified.
 
 ## Working decisions
 
@@ -22,6 +22,8 @@ The repository includes the independent CLI and fixtures, shared navigation engi
 
 The light design system uses Space Grotesk for headings, Geist for UI copy, and Geist Mono for measurements. The shared header and footer expose Studio, the educational pages, and the project repository. See [visual redesign milestones](PROGRESS.md#visual-redesign-milestones) for the current verification status.
 
-The landing comparison runs the two preferences through the browser worker and uses contact-free validation for the direct segment. Preset links open a temporary Studio. Keeping a demo replaces the active local scene and waypoint draft while retaining named saves.
+The landing comparison runs the two preferences through the browser worker and uses contact-free validation for the direct segment. Preset links from Home and How It Works open temporary Studio demos. **Keep in my workspace** makes the demo’s scene and waypoint draft active and retains named saves.
 
 Playground and Technical display modes share the same scene, route coordinates, and Z-up conversion. Technical exposes the exact AABB boundaries and endpoint coordinates. The 2D projection supports the same editing operations when WebGL is unavailable.
+
+For Studio browser captures, wait for **Result ready** inside **Navigation workspace**, then wait for the viewport render and fonts. Route rankings are in a separate panel at tablet and phone widths. The responsive audit used production Chromium with software WebGL and included touch emulation for Studio at 390 and 320 px.
