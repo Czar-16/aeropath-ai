@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ChevronDown, Download, FolderOpen, History, Redo2, Route, Undo2, Upload, X } from "lucide-react";
 import { useStore } from "zustand";
 import { Viewport, createCameraSync } from "../viewport/viewport.tsx";
+import type { DisplayMode } from "../viewport/viewport-model.ts";
 import { parseSceneJson, sceneFile, SCENE_BYTE_LIMIT } from "../../../src/studio/contracts.ts";
 import type { StudioScene } from "../../../src/studio/contracts.ts";
 import { createWorkspace, keepDemoWorkspace, persistWorkspace, WORKSPACE_KEY } from "../../../src/studio/workspace.ts";
@@ -46,6 +47,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [cameraSync] = useState(createCameraSync);
   const [comparisonView, setComparisonView] = useState<View>("perspective");
+  const [displayMode, setDisplayMode] = useState<DisplayMode>("playground");
   const [exploration, setExploration] = useState<{ plan: Plan; attempt: number } | null>(null);
   const [playback, setPlayback] = useState<Point3 | null>(null);
   const [name, setName] = useState("");
@@ -269,16 +271,16 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
     </div>}
     <div className="mobile-workspace-tabs" role="group" aria-label="Studio panels">
       {(["viewport", "scene", "routes", "inspector"] as const).map((item) =>
-        <button key={item} aria-pressed={mobile === item} onClick={() => setMobile(item)}>{item}</button>)}
+        <button type="button" key={item} aria-controls={`studio-${item}`} aria-pressed={mobile === item} onClick={() => setMobile(item)}>{item}</button>)}
     </div>
     <div className="studio-workspace" data-panel={mobile}>
-      <aside className="scene-sidebar" aria-label="Scene editor">
+      <aside id="studio-scene" className="scene-sidebar" aria-label="Scene editor">
         <div className="panel-heading"><h2>Scene editor</h2><span className="counter">XYZ</span></div>
         <div className="scene-sidebar-scroll">
           <SceneControls scene={scene} selection={selection} onSelect={setSelection} edit={edit} />
           {mode === "ai" && <section className="panel-section ai-panel">
             <h3>AI instructions</h3>
-            <p>{available?.available ? "Describe a change or ask for a route analysis." : available?.message ?? "Checking provider availability…"}</p>
+            <p role="status">{available?.available ? "Describe a change or ask for a route analysis." : available?.message ?? "Checking provider availability…"}</p>
             <form onSubmit={(event) => { event.preventDefault(); void askAi(); }}>
               <label htmlFor="ai-prompt">Navigation request</label>
               <textarea id="ai-prompt" maxLength={2000} rows={3} value={prompt} onChange={(event) => setPrompt(event.target.value)} />
@@ -292,20 +294,23 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
         </div>
         {generationControls}
       </aside>
-      <section className="studio-viewport" aria-label="Navigation workspace">
+      <section id="studio-viewport" className="studio-viewport" aria-label="Navigation workspace">
         {comparisonOpen && comparison ? <div className="comparison">
           <header><h2>Preference comparison</h2><button type="button" className="icon-button" aria-label="Close comparison" onClick={() => setComparisonOpen(false)}><X size={17} /></button></header>
           <div className="compare-views">
             {([["Shortest", comparison.shortest], ["Greatest clearance", comparison.clearance]] as const).map(([title, item]) =>
               <section key={title} className="compare-side">
                 <h3>{title}</h3>
-                <Viewport compact scene={scene} routes={item.routes.slice(0, 1)} recommended={item.recommended} proof={item.proof} syncCamera={cameraSync} view={comparisonView} onViewChange={setComparisonView} />
+                <Viewport compact scene={scene} routes={item.routes.slice(0, 1)} recommended={item.recommended}
+                  proof={item.proof} syncCamera={cameraSync} view={comparisonView} onViewChange={setComparisonView}
+                  displayMode={displayMode} onDisplayModeChange={setDisplayMode} />
                 <p>{item.explanation}</p>
               </section>)}
           </div>
           <MetricChart comparison={comparison} />
         </div> : <Viewport key={scene.id} scene={scene} routes={plan?.routes} selected={selected} hidden={hidden} proof={plan?.proof}
           recommended={plan?.recommended} explored={explored} showClearance={clearanceShown}
+          displayMode={displayMode} onDisplayModeChange={setDisplayMode}
           playback={viewedRoute && playback ? playback : null} draft={draftDetail ? { points, invalidSegments: draftDetail.invalidSegments } : undefined}
           selection={selection} onSelectObstacle={setSelection} onMovePoint={(endpoint, point) =>
             edit((currentScene) => ({ ...currentScene, [endpoint]: point }))}
@@ -318,17 +323,23 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
         <div className="mobile-generation">{generationControls}</div>
         {viewedRoute && !comparisonOpen && <Playback key={`${revision}-${viewedRoute.id}`} route={viewedRoute} publish={setPlayback} />}
       </section>
-      <aside className="route-sidebar" aria-label="Route details">
+      <aside id="studio-routes" className="route-sidebar" aria-label="Route details">
         <Results plan={plan} selected={selected} hidden={hidden}
           select={(id) => { if (plan) setRouteSelection({ plan, id }); setPlayback(null); }}
           toggle={(id) => { if (plan) setVisibility({ plan, hidden: hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id] }); }}
           compare={() => { void generate("compare"); }} busy={activity}
-          clearanceShown={clearanceShown} onToggleClearance={() => setClearanceShown((shown) => !shown)} />
+          clearanceShown={clearanceShown} onToggleClearance={() => {
+            setClearanceShown(!clearanceShown);
+            if (!clearanceShown) { setDisplayMode("technical"); setMobile("viewport"); }
+          }} />
       </aside>
       <Inspector plan={plan} selected={selected} document={current} detail={draftDetail} trace={aiEvents} draftActive={draftActive}
         onShowDraft={setDraftActive}
         onSaveWaypoints={(waypoints) => store.getState().commit({ ...store.getState().current, waypoints })}
-        onExplore={(attempt) => { setExploration(attempt !== null && plan ? { plan, attempt } : null); if (attempt !== null) setMobile("viewport"); }}
+        onExplore={(attempt) => {
+          setExploration(attempt !== null && plan ? { plan, attempt } : null);
+          if (attempt !== null) { setDisplayMode("technical"); setMobile("viewport"); }
+        }}
         exploredAttempt={exploredAttempt} />
     </div>
     {(error || notice) && <div className={`studio-toast ${error ? "studio-error" : ""}`} role={error ? "alert" : "status"}>

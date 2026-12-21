@@ -43,7 +43,7 @@ export function Inspector({ plan, selected, document, detail, trace, draftActive
     onSaveWaypoints([...waypoints, midpoint]);
     onShowDraft(true);
   }
-  return <section className="inspector" aria-label="Run inspector">
+  return <section id="studio-inspector" className="inspector" aria-label="Run inspector">
     <header className="inspector-bar">
       <span className="inspector-label"><ListTree size={16} /> Inspector</span>
       <div className="inspector-tabs" role="group" aria-label="Inspector sections">

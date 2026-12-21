@@ -54,7 +54,7 @@ export function Results({ plan, selected, hidden, select, toggle, compare, busy,
     {route?.validation.checks && <section className="panel-section">
       <h3>Validation</h3>
       <ul className="check-list">{Object.entries(route.validation.checks).map(([key, passes]) =>
-        <li key={key}>{passes ? <Check size={13} /> : <CircleAlert size={13} />} <span>{key.replaceAll("_", " ")}</span>
+        <li key={key} data-valid={passes}>{passes ? <Check size={13} aria-hidden="true" /> : <CircleAlert size={13} aria-hidden="true" />} <span>{key.replaceAll("_", " ")}</span>
           <span>{passes ? "Pass" : "Fail"}</span></li>)}</ul>
       {route.closest && <button className="outline-action" type="button" aria-pressed={clearanceShown}
         onClick={onToggleClearance}>{clearanceShown ? "Hide" : "Show"} clearance witness</button>}
