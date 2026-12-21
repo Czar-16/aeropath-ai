@@ -7,13 +7,8 @@
   background: var(--world-background);
 }
 .art { position: relative; width: 100%; aspect-ratio: 560 / 295; isolation: isolate; }
-.horizon {
-  position: absolute;
-  inset: 1% 5%;
-  background: radial-gradient(ellipse at 52% 53%, #ffffff95 0%, #fff5 36%, transparent 65%);
-}
 .face { position: absolute; inset: 0; pointer-events: none; background: var(--face-paint); clip-path: var(--face-shape); }
-.shadow { transform: translateY(3.5%); filter: blur(2px); }
+.shadow { transform: translateY(3.5%); }
 .segment {
   position: absolute;
   height: 2px;
@@ -28,9 +23,12 @@
 }
 .segment[data-kind="grid"] { height: 1px; }
 .segment[data-kind="stem"] { height: 1px; opacity: .56; }
+.segment[data-kind="outline"] { height: clamp(1.25px, .18vw, 2px); border-radius: 2px; }
 .segment[data-kind="route"] { height: clamp(2px, .37vw, 4px); border-radius: 5px; box-shadow: 0 0 0 1.5px #fff9; z-index: 2; }
 .segment[data-dashed] {
-  background: repeating-linear-gradient(90deg, var(--stroke) 0 7px, transparent 7px 12px);
+  background: transparent;
+  border-top: clamp(2px, .37vw, 4px) dashed var(--stroke);
+  border-radius: 0;
   box-shadow: none;
 }
 .segment[data-muted] { opacity: .47; box-shadow: none; }
@@ -43,9 +41,9 @@
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: #a8df8e;
-  border: 2px solid #286141;
-  box-shadow: 0 0 0 3px #f8fff3b3;
+  background: #7FE0B0;
+  border: 2px solid #16133A;
+  box-shadow: 0 0 0 2px #fff;
 }
 .sample {
   position: absolute;
@@ -58,24 +56,24 @@
   background: #6c439f;
   opacity: .68;
 }
-.marker[data-destination] { border-radius: 22%; border-color: #a5412d; background: #ff9274; box-shadow: 0 0 0 3px #fff4ebc9; }
+.marker[data-destination] { border-radius: 22%; background: #FF6B57; }
 .label {
   position: absolute;
   bottom: calc(100% + 5px);
   left: 50%;
   transform: translateX(-50%);
-  background: #fffdf5;
-  border: 1px solid #28314552;
+  background: #fff;
+  border: 1px solid #16133A;
   border-radius: 4px;
   padding: 2px 5px;
-  font: 600 clamp(9px, 1vw, 12px)/1.1 var(--font-mono);
-  color: #202a3b;
+  font: 800 clamp(11px, 1vw, 14px)/1.1 var(--font-sans);
+  color: #16133A;
 }
 .world[data-variant="card"] .art { transform: scale(.87); transition: transform 240ms ease; }
 a:hover .world[data-variant="card"] .art, a:focus-visible .world[data-variant="card"] .art { transform: scale(.94) translateY(-2px); }
 .world[data-variant="card"] .marker { width: clamp(7px, 1vw, 12px); }
 .world[data-variant="comparison"] .art { transform: scale(.93); }
-.world[data-variant="comparison"] .buildings { opacity: .76; }
+.world[data-variant="comparison"] .buildings .face { opacity: .83; }
 @media (prefers-reduced-motion: reduce) {
   .world[data-variant="card"] .art { transition: none; }
   a:hover .world[data-variant="card"] .art, a:focus-visible .world[data-variant="card"] .art { transform: scale(.87); }

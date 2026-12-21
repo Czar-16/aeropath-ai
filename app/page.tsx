@@ -15,7 +15,7 @@ const sample = teachingPlan.searchSamples.find(({ points }) => points.length > 1
 const explored = sample.filter((_, index) => index % Math.max(1, Math.ceil(sample.length / 30)) === 0);
 const teachingRoute = teachingPlan.routes.find((route) => route.id === teachingPlan.recommended);
 const teachingPaths = teachingRoute ? [
-  { points: teachingRoute.waypoints, color: "#354ac4" },
+  { points: teachingRoute.waypoints, color: "#3447D4" },
   ...(teachingRoute.closest ? [{ points: [teachingRoute.closest.onRoute, teachingRoute.closest.onBox], color: "#8a5b12", dashed: true }] : []),
 ] : [];
 const openScene = presets[0].scene;
@@ -56,7 +56,7 @@ const direct = {
 
 export default function Home() {
   return (
-    <>
+    <div className={styles.landing}>
       <main className="public-main" id="main-content" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={`public-wrap ${styles.heroInner}`}>
@@ -96,22 +96,24 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={`public-wrap ${styles.stepsSection}`} aria-labelledby="steps-title">
-          <div className={styles.sectionLead}>
-            <h2 id="steps-title">How it works</h2>
-            <Link className={styles.inlineLink} href="/how-it-works">Try the interactive lessons <ArrowRight size={16} aria-hidden="true" /></Link>
+        <section className={styles.stepsSection} aria-labelledby="steps-title">
+          <div className="public-wrap">
+            <div className={styles.sectionLead}>
+              <h2 id="steps-title">How it works</h2>
+              <Link className={styles.inlineLink} href="/how-it-works">Try the interactive lessons <ArrowRight size={16} aria-hidden="true" /></Link>
+            </div>
+            <ol className={styles.steps}>
+              {steps.map(({ title, copy, ...overlay }, index) => (
+                <li key={title}>
+                  <WorldIllustration scene={teachingScene} variant="card" className={styles.stepArt} {...overlay} />
+                  <div className={styles.stepText}>
+                    <div className={styles.stepTitle}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3></div>
+                    <p>{copy}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className={styles.steps}>
-            {steps.map(({ title, copy, ...overlay }, index) => (
-              <li key={title}>
-                <WorldIllustration scene={teachingScene} variant="card" className={styles.stepArt} {...overlay} />
-                <div className={styles.stepText}>
-                  <div className={styles.stepTitle}><span aria-hidden="true">{index + 1}</span><h3>{title}</h3></div>
-                  <p>{copy}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section className={styles.agentSection} aria-labelledby="agent-title">
@@ -181,11 +183,11 @@ export default function Home() {
               <p>Move an obstacle. Try a different rule. See where your route goes.</p>
               <Link className="public-button public-button-primary" href="/studio">Launch Studio <ArrowRight size={17} aria-hidden="true" /></Link>
             </div>
-            <WorldIllustration scene={openScene} paths={openRoute ? [{ points: openRoute.waypoints, color: "#354ac4" }] : undefined} className={styles.finalArt} />
+            <WorldIllustration scene={openScene} paths={openRoute ? [{ points: openRoute.waypoints, color: "#3447D4" }] : undefined} className={styles.finalArt} />
           </div>
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 import { ArrowUpRight, Code2, Route } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import landingStyles from "./landing.module.css";
 
 const links = [
   { href: "/studio", label: "Interactive Studio" },
@@ -22,7 +23,7 @@ export function Brand() {
 export function SiteNav() {
   const pathname = usePathname();
   return (
-    <header className="site-header">
+    <header className={pathname === "/" ? `site-header ${landingStyles.header}` : "site-header"}>
       <div className="site-header-inner">
         <Link className="site-brand-link" href="/" aria-label="AeroPath AI home" aria-current={pathname === "/" ? "page" : undefined}>
           <Brand />

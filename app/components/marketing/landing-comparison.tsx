@@ -13,9 +13,9 @@ import type { IllustratedPath } from "./world-illustration";
 
 const { scene } = presets[4];
 const choices = [
-  { key: "shortest", label: "Shortest route", tint: "#354ac4" },
-  { key: "clearance", label: "Greatest-clearance route", tint: "#6c439f" },
-  { key: "direct", label: "Invalid direct route", tint: "#b83f2d" },
+  { key: "shortest", label: "Shortest route", tint: "#3447D4" },
+  { key: "clearance", label: "Greatest-clearance route", tint: "#236044" },
+  { key: "direct", label: "Invalid direct route", tint: "#9F2C27" },
 ] as const;
 type Choice = (typeof choices)[number]["key"];
 type PathCase = { points: readonly Point3[]; metrics: RouteMetrics; valid: boolean };
@@ -64,8 +64,8 @@ export function LandingComparison({ direct }: { direct: PathCase }) {
   return (
     <div className={styles.comparison}>
       <div className={styles.comparisonArt}>
-        <WorldIllustration scene={scene} variant="comparison" paths={paths} labels />
         <span className={styles.sceneLabel}>Clearance Challenge · X-ray view</span>
+        <WorldIllustration scene={scene} variant="comparison" paths={paths} labels />
       </div>
       <div className={styles.comparisonControls}>
         <div role="group" aria-label="Route preference" className={styles.comparisonChoices}>
@@ -73,13 +73,13 @@ export function LandingComparison({ direct }: { direct: PathCase }) {
             const result = results[key];
             return (
               <button key={key} type="button" className={styles.comparisonChoice} onClick={() => setSelected(key)}
-                aria-pressed={selected === key} style={{ "--route-tone": tint } as React.CSSProperties}>
+                aria-pressed={selected === key} data-route={key} style={{ "--route-tone": tint } as React.CSSProperties}>
                 <span className={styles.comparisonChoiceTitle}>
                   {key === "direct" ? <CircleX size={19} aria-hidden="true" /> : <CircleCheck size={19} aria-hidden="true" />}
                   {label}
                 </span>
                 <span className={styles.comparisonChoiceData}>
-                  {result ? <><span>{metres(result.metrics.length_m, "Unknown length")} long</span> <span>{metres(result.metrics.min_clearance_m, "Unbounded")} clearance</span></>
+                  {result ? <><span><strong>{metres(result.metrics.length_m, "Unknown length")}</strong> long</span> <span>{metres(result.metrics.min_clearance_m, "Unbounded")} clearance</span></>
                     : error || comparison ? "No result available" : "Computing…"}
                 </span>
               </button>
