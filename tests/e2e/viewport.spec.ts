@@ -62,8 +62,17 @@ test("comparison cameras share view and zoom in both directions", async ({ page 
   );
   await expect(views.first().getByTestId("viewport-goal-marker")).toBeVisible();
   await expect(views.last().getByTestId("viewport-goal-marker")).toBeVisible();
-  await views.first().getByRole("button", { name: "Top", exact: true }).click();
-  await expect(views.last().getByRole("button", { name: "Top", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const explanations = page.locator(".compare-side > p");
+  const charts = page.locator(".metric-charts");
+  await expect(explanations).toHaveCount(2);
+  const chartTop = (await charts.boundingBox())!.y;
+  for (const explanation of await explanations.all()) {
+    const { y, height } = (await explanation.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(chartTop);
+  }
+  const camera = (view: Locator) => view.getByRole("combobox", { name: "Camera view" });
+  await camera(views.first()).selectOption("top");
+  await expect(camera(views.last())).toHaveValue("top");
   const before = await separation(views.last());
   await views.first().getByRole("button", { name: "Zoom in" }).click();
   await expect.poll(() => separation(views.last())).toBeGreaterThan(before * 1.15);

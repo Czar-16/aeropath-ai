@@ -34,6 +34,14 @@
 }
 .top { inset: 11px 11px auto; flex-wrap: wrap; }
 .top > :nth-child(4) { margin-inline-start: auto; }
+:global(.compare-side) > .compact { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+:global(.compare-side) > .compact:not(.pinned, :fullscreen) {
+  height: var(--comparison-viewport-height);
+  border: 1px solid var(--view-line);
+  border-radius: 8px;
+}
+:global(.compare-side) > .compact .top { position: relative; inset: auto; grid-area: 1 / 1; padding: 8px; }
+:global(.compare-side) > .compact .stage { position: relative; inset: auto; grid-area: 2 / 1; }
 .presentation .top { justify-content: flex-end; }
 .bottom { inset: auto 11px 11px; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; }
 .toolGroup, .cameraSelect {
@@ -130,8 +138,6 @@
   .top > :nth-child(4) { margin-inline-start: 0; }
   .bottom { inset: auto 8px 8px; gap: 4px; }
   .legend { gap: 5px 8px; }
-}
-@media (max-width: 670px) {
   .cameraButtons { display: none; }
   .cameraSelect { display: inline-block; }
 }
@@ -139,6 +145,11 @@
   .toolGroup button { min-height: 44px; }
   .toolGroup button.icon, .toolGroup button.toggle { min-width: 44px; }
   .cameraSelect { height: 52px; }
+}
+@media (max-width: 374px) and (pointer: coarse) {
+  :global(.studio-viewport) > .root { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  :global(.studio-viewport) > .root .top { position: relative; inset: auto; grid-area: 1 / 1; padding: 8px; }
+  :global(.studio-viewport) > .root .stage { position: relative; inset: auto; grid-area: 2 / 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .toolGroup button { transition: none; }

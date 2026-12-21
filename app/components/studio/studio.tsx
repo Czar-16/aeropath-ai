@@ -59,6 +59,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   const [aiEvents, setAiEvents] = useState<TraceEvent[]>([]);
   const aiRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const viewportTab = useRef<HTMLButtonElement>(null);
   const isHydrated = useRef(false);
   const { run, cancel, busy, error } = usePlanner();
 
@@ -119,6 +120,17 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   const points = useMemo(() => [scene.start, ...current.waypoints, scene.goal], [scene.start, scene.goal, current.waypoints]);
   const draftDetail = useMemo(() => draftActive ? inspectRoute(points, scene) : null, [draftActive, points, scene]);
 
+  function showViewport() {
+    viewportTab.current?.focus();
+    setMobile("viewport");
+  }
+
+  function showTechnicalOverlay() {
+    setComparisonOpen(false);
+    setDisplayMode("technical");
+    showViewport();
+  }
+
   async function generate(kind: "plan" | "compare" = "plan") {
     const state = store.getState();
     playback.publish(null);
@@ -129,7 +141,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
     if (reply?.kind === "compare" && state.revision === store.getState().revision) {
       store.getState().publishComparison(state.revision, reply.comparison);
       setComparisonOpen(true);
-      setMobile("viewport");
+      showViewport();
     }
   }
 
@@ -270,7 +282,8 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
     </div>}
     <div className="mobile-workspace-tabs" role="group" aria-label="Studio panels">
       {(["viewport", "scene", "routes", "inspector"] as const).map((item) =>
-        <button type="button" key={item} aria-controls={`studio-${item}`} aria-pressed={mobile === item} onClick={() => setMobile(item)}>{item}</button>)}
+        <button type="button" key={item} ref={item === "viewport" ? viewportTab : undefined}
+          aria-controls={`studio-${item}`} aria-pressed={mobile === item} onClick={() => setMobile(item)}>{item}</button>)}
     </div>
     <div className="studio-workspace" data-panel={mobile}>
       <aside id="studio-scene" className="scene-sidebar" aria-label="Scene editor">
@@ -315,8 +328,8 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
             edit((currentScene) => ({ ...currentScene, [endpoint]: point }))}
           onTransformObstacle={(id, min, max) =>
             edit((currentScene) => ({ ...currentScene, obstacles: currentScene.obstacles.map((box) => box.id === id ? { ...box, min, max } : box) }))} />}
-        <div className="viewport-status" aria-live="polite">
-          <span><i data-active={activity} /> {activity ? "Planning" : plan ? `Result ready · ${plan.attempts} attempts` : "Ready to plan"}</span>
+        <div className="viewport-status">
+          <span role="status"><i aria-hidden="true" data-active={activity} /> {activity ? "Planning" : plan ? `Result ready · ${plan.attempts} attempts` : "Ready to plan"}</span>
           <span>{`Rev ${revision + 1} · metres`}</span>
         </div>
         <div className="mobile-generation">{generationControls}</div>
@@ -334,7 +347,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
           compare={() => { void generate("compare"); }} busy={activity}
           clearanceShown={clearanceShown} onToggleClearance={() => {
             setClearanceShown(!clearanceShown);
-            if (!clearanceShown) { setDisplayMode("technical"); setMobile("viewport"); }
+            if (!clearanceShown) showTechnicalOverlay();
           }} />
       </aside>
       <Inspector plan={plan} selected={selected} document={current} detail={draftDetail} trace={aiEvents} draftActive={draftActive}
@@ -342,7 +355,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
         onSaveWaypoints={(waypoints) => store.getState().commit({ ...store.getState().current, waypoints })}
         onExplore={(attempt) => {
           setExploration(attempt !== null && plan ? { plan, attempt } : null);
-          if (attempt !== null) { setDisplayMode("technical"); setMobile("viewport"); }
+          if (attempt !== null) showTechnicalOverlay();
         }}
         exploredAttempt={exploredAttempt} />
     </div>

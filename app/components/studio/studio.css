@@ -217,7 +217,8 @@
 }
 .viewport-status { min-height: 31px; }
 .viewport-status span:first-child { display: inline-flex; align-items: center; gap: 6px; }
-.viewport-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.viewport-status span:last-child { text-align: end; }
+.viewport-status i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
 .viewport-status i[data-active="true"] { background: var(--blue); }
 .playback-controls { gap: 6px; }
 .playback-controls input { flex: 1; min-width: 40px; cursor: pointer; }
@@ -300,9 +301,8 @@
 .comparison header { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
 .comparison h2, .comparison h3 { margin: 0 0 5px; font-size: .91rem; font-weight: 680; }
 .compare-views, .metric-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.compare-side { min-width: 0; }
+.compare-side { --comparison-viewport-height: clamp(310px, 39vh, 385px); min-width: 0; }
 .compare-side p, .chart-row { font-size: .73rem; }
-.compare-side > [aria-label="Navigation viewport"] { height: clamp(235px, 33vh, 375px); border: 1px solid var(--line); border-radius: 8px; }
 .compare-side p { color: var(--muted); margin-block: 5px; }
 .metric-chart { border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
 .chart-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 5px; align-items: center; }
@@ -344,14 +344,16 @@
     height: clamp(320px, 44svh, 480px);
   }
   .compare-views, .metric-charts { grid-template-columns: minmax(0, 1fr); }
+  .compare-side { --comparison-viewport-height: clamp(350px, 45svh, 435px); }
   .trace-list li { grid-template-columns: auto minmax(0, 1fr); }
   .trace-list li > span { grid-column: 2; }
 }
 @media (max-width: 374px) {
   .studio-title { width: auto; min-width: 0; }
-  .preset-picker { flex: 0 1 43%; }
+  .preset-picker { flex-basis: 100%; }
   .workspace-tools { margin-right: auto; }
   .scene-menu summary, .workspace-tools > button { min-width: 33px; padding-inline: 6px; }
+  .viewport-status { gap: 6px; font-size: .65rem; }
   .waypoint-row { flex-wrap: wrap; }
   .waypoint-row .vector-field { flex-basis: 100%; }
 }

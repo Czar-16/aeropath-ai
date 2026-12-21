@@ -487,6 +487,7 @@
   .heroCopy .actions { gap: 7px; }
   .heroCopy .actions a { font-size: .85rem; padding-inline: 9px; }
   .previewToolbar, .previewDetails { padding-inline: 8px; }
+  .previewToolbar { display: grid; grid-template-columns: auto minmax(0, max-content); column-gap: 8px; }
   .previewLabel { font-size: .69rem; }
   .previewSelect select, .previewMetrics select { min-height: 44px; }
   .previewDetails { font-size: .71rem; }
