@@ -15,3 +15,14 @@ Configure an approved provider with `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`,
 The CLI distinguishes a mathematical proof of infeasibility from bounded search that found no route. Results use version 1.0 and sessions version 1. The CLI preserves the literal minimum-clearance rule at zero. The studio uses a contact-free rule.
 
 [Architecture](ARCHITECTURE.md) · [Progress](PROGRESS.md) · [Handoff](HANDOFF.md) · [Skills](SKILLS.md)
+
+## Web studio
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Next.js. Manual mode is the default and runs entirely in a browser worker. Select a preset or edit the scene, then generate routes. Use the inspector to see search events, proofs, validations, and result JSON.
+
+For local production checks, run `npm run build` and `npm start`. Run `npm run test:integration` to verify the server AI API through offline mocks. See the handoff for the AI opt-in settings and the remaining browser acceptance work.

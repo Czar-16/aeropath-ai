@@ -21,3 +21,10 @@ python ~/.codex/skills/.system/skill-installer/scripts/install-skill-from-github
 ```
 
 Use the existing session's installed Taste, Web Design Guidelines, and Playwright skills. If they are missing, inspect the official sources above before restoring. Project-level installs avoid duplicates across accounts.
+
+## Application so far
+
+- Taste Skill and the design references informed the product-first hero, CAD workspace, dense but readable panels, and local typography.
+- Vercel's React guidance informed dynamic loading of the viewport, revision-scoped work, versioned local storage, and narrow state subscriptions. Next.js bundled docs informed route boundaries and the server-only AI adapter.
+- The Three.js, R3F, and Drei docs informed Y-up conversion, transform controls, camera synchronization, and the canvas fallback.
+- Microsoft Playwright CLI checked desktop and mobile layouts, real demo results, and teaching examples. Use the current Web Design Guidelines again during the pending full Studio accessibility review.
