@@ -37,7 +37,7 @@ const tools = {
   set_request_goal: {
     schema: goalSchema,
     description: "Apply only explicitly requested changes. Use {} to retain current constraints. Limits are in metres. " +
-      "Use obstacle_case (e.g. Hangar) to copy only obstacles, optionally filter by obstacle_ids. " +
+      "Use obstacle_case with a listed preset ID or local scene reference to copy only obstacles. You may also filter by obstacle_ids. " +
       "Use obstacles only for an explicit replacement list. Use add_obstacles for new boxes with unique IDs, " +
       "keeping all existing boxes. Do not combine add_obstacles with obstacle_case, obstacle_ids, or obstacles.",
   },
@@ -56,6 +56,8 @@ const tools = {
 };
 
 export type AgentToolName = keyof typeof tools;
+export type ObstacleCaseResolver = (reference: string) =>
+  EffectiveConstraints["obstacles"] | Promise<EffectiveConstraints["obstacles"]>;
 export type GoalUpdate = z.infer<typeof goalSchema>;
 export type AgentCommand = {
   [Name in AgentToolName]: { name: Name; args: z.infer<(typeof tools)[Name]["schema"]> };
@@ -124,8 +126,9 @@ async function readCaseObstacles(scenePath: string, reference: string): Promise<
 
 export async function applyGoalUpdate(
   constraints: EffectiveConstraints,
-  scenePath: string,
+  scenePath: string | undefined,
   update: GoalUpdate,
+  resolveObstacleCase?: ObstacleCaseResolver,
 ): Promise<EffectiveConstraints> {
   if (update.add_obstacles !== undefined &&
     (update.obstacles !== undefined || update.obstacle_case !== undefined || update.obstacle_ids !== undefined)) {
@@ -134,9 +137,12 @@ export async function applyGoalUpdate(
   if (update.obstacles !== undefined && (update.obstacle_case !== undefined || update.obstacle_ids !== undefined)) {
     throw new ToolInputError("INVALID_ARGUMENTS", "Choose explicit obstacles or a case and/or obstacle IDs.");
   }
-  let obstacles = update.obstacle_case !== undefined
-    ? await readCaseObstacles(scenePath, update.obstacle_case)
-    : update.obstacles ?? constraints.obstacles;
+  let obstacles = update.obstacles ?? constraints.obstacles;
+  if (update.obstacle_case !== undefined) {
+    if (resolveObstacleCase) obstacles = await resolveObstacleCase(update.obstacle_case);
+    else if (scenePath) obstacles = await readCaseObstacles(scenePath, update.obstacle_case);
+    else throw new ToolInputError("CASE_UNAVAILABLE", "The obstacle source is unavailable.");
+  }
   if (update.add_obstacles !== undefined) {
     const ids = new Set(obstacles.map(({ id }) => id));
     for (const { id } of update.add_obstacles) {

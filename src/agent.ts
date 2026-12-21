@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { AGENT_SYSTEM_PROMPT, AGENT_TOOLS, GOAL_SYSTEM_PROMPT, ToolInputError, applyGoalUpdate, isAgentTool, parseToolCall } from "./agent-tools.ts";
-import type { AgentToolName, GoalUpdate } from "./agent-tools.ts";
+import type { AgentToolName, GoalUpdate, ObstacleCaseResolver } from "./agent-tools.ts";
 import { AlternativeRouteGenerator } from "./alternative-routes.ts";
 import type { AlternativeAttempt, AlternativeRouteOptions, AlternativeStrategy } from "./alternative-routes.ts";
 import { MAX_GENERATION_ATTEMPTS, effectiveConstraintsSchema } from "./contracts.ts";
@@ -15,6 +15,7 @@ import { explainDecision } from "./recommendation.ts";
 import { decideResultStatus } from "./result-status.ts";
 import type { ResultStatusDecision, UnrecoveredFailure } from "./result-status.ts";
 import type { CandidateComparison, RouteCandidate } from "./route-candidates.ts";
+import type { RoutePolicy } from "./route-validator.ts";
 
 const MAX_RETRIES = 3;
 const MAX_CALLS_PER_TURN = 4;
@@ -47,16 +48,22 @@ export type AgentEvent =
 
 export interface AgentOptions {
   readonly maxModelTurns?: number;
+  readonly maxProviderRetries?: number;
+  readonly maxProviderRequests?: number;
   readonly modelTimeoutMs?: number;
   readonly maxRetryWaitMs?: number;
   readonly wait?: (ms: number) => Promise<void>;
   readonly search?: AlternativeRouteOptions["search"];
+  readonly policy?: RoutePolicy;
+  readonly resolveObstacleCase?: ObstacleCaseResolver;
+  readonly obstacleCaseIds?: readonly string[];
+  readonly validateGoal?: (constraints: EffectiveConstraints) => EffectiveConstraints;
   readonly onEvent?: (event: AgentEvent) => void;
 }
 
 export interface AgentInput {
   readonly request: string;
-  readonly scenePath: string;
+  readonly scenePath?: string;
   readonly constraints: unknown;
 }
 
@@ -121,6 +128,7 @@ function usableCalls(message: AssistantMessage | undefined): NonNullable<Assista
 export function buildAgentTurn(
   request: string, current: EffectiveConstraints, generator?: AlternativeRouteGenerator,
   feasibility: FeasibilityResult | null = null, attempts = 0, needsCorrection = false,
+  obstacleCaseIds?: readonly string[],
 ) {
   const selected = generator?.snapshot().routes.map(compactMetrics);
   const ready = selected?.length === 3 || feasibility?.status === "proven_infeasible" || attempts >= MAX_GENERATION_ATTEMPTS;
@@ -139,6 +147,7 @@ export function buildAgentTurn(
       ? current.obstacles.slice(0, 12).map(({ id }) => id.slice(0, 80))
       : current.obstacles.slice(0, 100).map(({ id }) => id.slice(0, 100)),
     obstacleCount: current.obstacles.length,
+    obstacleCaseIds: generator ? undefined : obstacleCaseIds,
     proof: feasibility?.status === "proven_infeasible" ? feasibility.code : feasibility?.status,
     selected, attemptsRemaining: generator ? MAX_GENERATION_ATTEMPTS - attempts : undefined,
     available: generator?.availableStrategies(),
@@ -172,9 +181,13 @@ async function timedCompletion(
 
 export async function runAgent(input: AgentInput, model: ToolCallingModel, options: AgentOptions = {}): Promise<AgentResult> {
   const maxTurns = options.maxModelTurns ?? 40;
+  const providerRetries = options.maxProviderRetries ?? MAX_RETRIES;
+  const providerLimit = options.maxProviderRequests ?? maxTurns * (providerRetries + 1);
   const timeoutMs = options.modelTimeoutMs ?? 45_000;
   const maxWait = options.maxRetryWaitMs ?? 20_000;
   if (!Number.isSafeInteger(maxTurns) || maxTurns < 1 ||
+    !Number.isSafeInteger(providerRetries) || providerRetries < 0 || providerRetries > MAX_RETRIES ||
+    !Number.isSafeInteger(providerLimit) || providerLimit < 1 ||
     !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647 ||
     !Number.isInteger(maxWait) || maxWait < 0 || maxWait > 2_147_483_647) {
     throw new RangeError("Agent limits must be valid positive turn and timeout values with a nonnegative retry wait.");
@@ -215,7 +228,7 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
   const fail = (code: UnrecoveredFailure["code"], message: string): AgentResult =>
     result(decideResultStatus({ attempts, failure: { code, message } })!);
   if (!constraints || typeof input.request !== "string" || !input.request.trim() ||
-    typeof input.scenePath !== "string" || !input.scenePath.trim()) {
+    (!options.resolveObstacleCase && (typeof input.scenePath !== "string" || !input.scenePath.trim()))) {
     constraints = null;
     return fail("MALFORMED_INPUT", "Provide valid scene constraints, a scene path and a nonempty navigation request.");
   }
@@ -226,7 +239,7 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
   });
   const check = () => {
     if (!feasibility) {
-      feasibility = checkFeasibility(constraints!);
+      feasibility = checkFeasibility(constraints!, options.policy);
       events({ type: "feasibility", outcome: feasibility.status,
         proofCode: feasibility.status === "proven_infeasible" ? feasibility.code : undefined });
       if (feasibility.status === "proven_infeasible") decision = terminal();
@@ -245,8 +258,10 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
           max_altitude: args.max_altitude, max_distance: args.max_distance, clearance: args.clearance,
           preference: args.preference, obstacle_count: args.obstacles?.length, obstacle_id_count: args.obstacle_ids?.length,
           added_obstacle_count: args.add_obstacles?.length });
-        const updated = await applyGoalUpdate(constraints!, input.scenePath, command.args);
+        const update = await applyGoalUpdate(constraints!, input.scenePath, command.args, options.resolveObstacleCase);
+        const updated = options.validateGoal?.(update) ?? update;
         generator = new AlternativeRouteGenerator(updated, {
+          policy: options.policy,
           search: (scene, profile) => (options.search ?? generateRoute)(scene, {
             ...profile, onValidation: (event) => events({ type: "search_validation", attempt: attempts, ...event }),
           }),
@@ -327,11 +342,12 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
   let unusableTurns = 0;
   for (; modelTurns < maxTurns;) {
     modelTurns++;
-    const { messages, tools } = buildAgentTurn(input.request, constraints!, generator, feasibility, attempts, unusableTurns > 0);
+    const { messages, tools } = buildAgentTurn(input.request, constraints!, generator, feasibility, attempts, unusableTurns > 0, options.obstacleCaseIds);
     messages.push(...history.flat());
 
     let assistant: AssistantMessage | undefined;
-    for (let retry = 0; retry <= MAX_RETRIES; retry++) {
+    for (let retry = 0; retry <= providerRetries; retry++) {
+      if (providerRequests >= providerLimit) return fail("LLM_FAILURE", "The provider request budget was reached.");
       try {
         providerRequests++;
         assistant = await timedCompletion(model, messages, tools, timeoutMs);
@@ -339,7 +355,7 @@ export async function runAgent(input: AgentInput, model: ToolCallingModel, optio
       } catch (error) {
         providerFailure = (error instanceof ProviderFailure ? error : new ProviderFailure("request")).diagnostic;
         events({ type: "provider_error", turn: modelTurns, failure: providerFailure });
-        if (!(error instanceof ProviderFailure) || !error.retryable || retry === MAX_RETRIES) {
+        if (!(error instanceof ProviderFailure) || !error.retryable || retry === providerRetries) {
           return fail("LLM_FAILURE", providerFailure.issue === "configuration"
             ? "The LLM provider configuration is missing or invalid."
             : "The model provider failed after its permitted request attempts.");

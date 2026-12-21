@@ -15,7 +15,10 @@
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "predev": "node scripts/build-ai-worker.mjs",
+    "prebuild": "node scripts/build-ai-worker.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
