@@ -212,7 +212,7 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
   </div>;
   return <main id="main-content" className="studio-shell" tabIndex={-1}>
     <header className="studio-toolbar">
-      <div className="studio-title"><Route size={21} /><div><h1>Navigation Studio</h1><p>{preset?.name ?? scene.id}</p></div></div>
+      <div className="studio-title"><h1>Navigation Studio</h1>{!preset && <p>{scene.id}</p>}</div>
       <label className="preset-picker"><span className="sr-only">Demonstration scene</span>
         <select aria-label="Demonstration scene" value={preset?.scene.id ?? ""} onChange={(event) => {
           const next = presets.find(({ scene: item }) => item.id === event.target.value);
@@ -226,8 +226,8 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
         </select><ChevronDown size={13} />
       </label>
       <div className="workspace-tools">
-        <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => store.getState().undo()}><Undo2 size={17} /></button>
-        <button aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={() => store.getState().redo()}><Redo2 size={17} /></button>
+        <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => store.getState().undo()}><Undo2 size={15} aria-hidden="true" /><span>Undo</span></button>
+        <button aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={() => store.getState().redo()}><Redo2 size={15} aria-hidden="true" /><span>Redo</span></button>
         <details className="scene-menu">
           <summary><FolderOpen size={16} /><span>Scenes</span><ChevronDown size={12} /></summary>
           <div className="scene-menu-content">
@@ -313,14 +313,14 @@ export function Studio({ demoScene }: { demoScene?: StudioScene }) {
             {([["Shortest", comparison.shortest], ["Greatest clearance", comparison.clearance]] as const).map(([title, item]) =>
               <section key={title} className="compare-side">
                 <h3>{title}</h3>
-                <Viewport compact scene={scene} routes={item.routes.slice(0, 1)} recommended={item.recommended}
+                <Viewport appearance="studio" compact scene={scene} routes={item.routes.slice(0, 1)} recommended={item.recommended}
                   proof={item.proof} syncCamera={cameraSync} view={comparisonView} onViewChange={setComparisonView}
                   displayMode={displayMode} onDisplayModeChange={setDisplayMode} />
                 <p>{item.explanation}</p>
               </section>)}
           </div>
           <MetricChart comparison={comparison} />
-        </div> : <PlaybackViewport key={scene.id} scene={scene} routes={plan?.routes} selected={selected} hidden={hidden} proof={plan?.proof}
+        </div> : <PlaybackViewport key={scene.id} appearance="studio" scene={scene} routes={plan?.routes} selected={selected} hidden={hidden} proof={plan?.proof}
           recommended={plan?.recommended} explored={explored} showClearance={clearanceShown}
           displayMode={displayMode} onDisplayModeChange={setDisplayMode}
           channel={playback} route={viewedRoute} draft={draftDetail ? { points, invalidSegments: draftDetail.invalidSegments } : undefined}

@@ -14,6 +14,7 @@ const cameraDirections: Record<View, [number, number, number]> = {
   front: [0, 0, 1],
   side: [1, 0, 0],
 };
+const studioPerspectiveDirection: [number, number, number] = [1.14, 0.50, 1];
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 function watchReducedMotion(callback: () => void) {
@@ -22,9 +23,9 @@ function watchReducedMotion(callback: () => void) {
   return () => media.removeEventListener("change", callback);
 }
 
-export function CanvasControls({ bounds, view, command, syncCamera, presentation, playful }: {
+export function CanvasControls({ bounds, view, command, syncCamera, presentation, playful, studioPlayground }: {
   bounds: StudioScene["bounds"]; view: View; command: CameraCommand; syncCamera?: CameraSync;
-  presentation?: boolean; playful: boolean;
+  presentation?: boolean; playful: boolean; studioPlayground: boolean;
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const applyingPose = useRef(false);
@@ -41,27 +42,31 @@ export function CanvasControls({ bounds, view, command, syncCamera, presentation
   const [maxX, maxY, maxZ] = bounds.max;
   const { center, span, size } = useMemo(() => viewMetrics({ min: [minX, minY, minZ], max: [maxX, maxY, maxZ] }),
     [minX, minY, minZ, maxX, maxY, maxZ]);
+  const studioPerspective = studioPlayground && view === "perspective";
   const targetPosition = useMemo(() => {
     if (view !== "perspective") return toView(center);
-    const elevation = playful ? Math.min(size[2] * .17, span * .09) : size[2] * .42;
+    const elevation = studioPerspective ? size[2] * .21 : playful ? Math.min(size[2] * .17, span * .09) : size[2] * .42;
     return toView([center[0], center[1], minZ + elevation]);
-  }, [center, minZ, size, view, span, playful]);
+  }, [center, minZ, size, view, span, playful, studioPerspective]);
   const fit = command.fit;
 
   useLayoutEffect(() => {
     zoomTarget.current = null;
     const target = new Vector3(...targetPosition);
-    const direction = new Vector3(...cameraDirections[view]).normalize();
+    const direction = new Vector3(...(studioPerspective ? studioPerspectiveDirection : cameraDirections[view])).normalize();
     const verticalFactor = view === "top" ? size[1] : size[2];
     const horizontalFactor = view === "side" ? size[1] : size[0];
     const halfHeight = Math.max(0.55, verticalFactor * 0.64, horizontalFactor * 0.64 / Math.max(0.25, ratio));
     const near = span * .008;
+    const aspect = Math.max(0.25, ratio);
     const camera = view === "perspective"
-      ? new PerspectiveCamera(39, Math.max(0.25, ratio), near, 25000)
+      ? new PerspectiveCamera(studioPerspective ? 27 : 39, aspect, near, 25000)
       : new OrthographicCamera(-halfHeight * ratio, halfHeight * ratio, halfHeight, -halfHeight, near, 25000);
     Object.assign(camera, { manual: true });
     camera.up.set(0, view === "top" ? 0 : 1, view === "top" ? -1 : 0);
-    const perspectiveDistance = span * Math.max(1.83, 1.95 / Math.max(0.25, ratio));
+    const perspectiveDistance = studioPerspective
+      ? Math.max(span * 2.04, span * 2.92 / aspect, size[2] * 3.5)
+      : span * Math.max(1.83, 1.95 / aspect);
     camera.position.copy(target).addScaledVector(direction, view === "perspective" ? perspectiveDistance : span * 2.5);
     camera.zoom = 1;
     camera.lookAt(target);
@@ -71,7 +76,7 @@ export function CanvasControls({ bounds, view, command, syncCamera, presentation
     controls.current?.update();
     syncCamera?.publish(source, { view, position: camera.position.toArray(), target: target.toArray(), zoom: camera.zoom });
     invalidate();
-  }, [targetPosition, invalidate, ratio, set, size, span, view, fit, source, syncCamera]);
+  }, [targetPosition, invalidate, ratio, set, size, span, view, fit, source, syncCamera, studioPerspective]);
 
   useLayoutEffect(() => {
     if (appliedCommand.current === command.id) return;

@@ -46,6 +46,7 @@ export interface ViewportProps {
   explored?: readonly Point3[];
   draft?: { points: readonly Point3[]; invalidSegments: readonly number[] };
   playback?: Point3 | PlaybackPose | null;
+  appearance?: "studio";
   displayMode?: DisplayMode;
   defaultDisplayMode?: DisplayMode;
   onDisplayModeChange?: (mode: DisplayMode) => void;
@@ -84,6 +85,21 @@ export const viewportColors = {
   ranks: ["#3656dc", "#784bb4", "#a85a15"],
 } as const;
 
+export const studioPlaygroundColors = {
+  ink: "#16133A",
+  grass: { top: "#B9EE8C", front: "#7CC65A", side: "#5EA844" },
+  obstacle: { top: "#DFCBFF", front: "#B48CFF", side: "#8D5FE6" },
+  start: "#7FE0B0",
+  goal: "#FF6B57",
+} as const;
+
+export type RoutePattern = "solid" | "dashed" | "dotted";
+const studioRouteStrokes = [
+  { color: "#3447D4", pattern: "solid" },
+  { color: "#8D5FE6", pattern: "dashed" },
+  { color: "#D9532B", pattern: "dotted" },
+] as const;
+
 export function routePlaybackPose(waypoints: readonly Point3[], length: number, fraction: number): PlaybackPose {
   let remaining = Math.max(0, Math.min(1, fraction)) * length;
   let direction: Point3 = [1, 0, 0];
@@ -105,6 +121,11 @@ export function playbackPose(playback: NonNullable<ViewportProps["playback"]>): 
 
 export function routeColor(rank: number) {
   return viewportColors.ranks[rank - 1] ?? viewportColors.ranks[0];
+}
+
+export function routeStroke(rank: number, recommended: boolean, studioPlayground = false): { color: string; pattern: RoutePattern } {
+  if (studioPlayground) return studioRouteStrokes[rank - 1] ?? studioRouteStrokes[0];
+  return { color: routeColor(rank), pattern: recommended ? "solid" : "dashed" };
 }
 
 export function boxCenter({ min, max }: Aabb): Point3 {

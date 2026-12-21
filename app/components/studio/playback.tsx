@@ -32,8 +32,9 @@ export function PlaybackViewport({ channel, route, ...props }: ViewportProps & {
   route?: Route;
 }) {
   const pose = useSyncExternalStore(channel.subscribe, channel.getSnapshot, channel.getServerSnapshot);
-  const parked = useMemo(() => route && routePlaybackPose(route.waypoints, route.metrics.length_m, 0), [route]);
-  return <Viewport {...props} playback={route ? pose ?? (props.displayMode === "playground" ? parked : null) : null} />;
+  const showParkedDrone = props.displayMode === "playground" && props.appearance !== "studio";
+  const parked = useMemo(() => showParkedDrone && route ? routePlaybackPose(route.waypoints, route.metrics.length_m, 0) : null, [route, showParkedDrone]);
+  return <Viewport {...props} playback={route ? pose ?? parked : null} />;
 }
 
 export function Playback({ route, publish }: { route: Route; publish: (pose: PlaybackPose) => void }) {
@@ -75,10 +76,11 @@ export function Playback({ route, publish }: { route: Route; publish: (pose: Pla
   }
 
   return <div className="playback-controls" role="group" aria-label="Route playback">
-    <button type="button" aria-label={playing ? "Pause route" : "Play route"} onClick={toggle}>
+    <button type="button" className="playback-toggle" aria-label={playing ? "Pause route" : "Play route"} onClick={toggle}>
       {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+      <span>{playing ? "Pause" : "Play"}</span>
     </button>
-    <button type="button" aria-label="Restart playback" onClick={() => move(0)}><RotateCcw size={15} aria-hidden="true" /></button>
+    <button type="button" aria-label="Restart playback" onClick={() => move(0)}><RotateCcw size={15} aria-hidden="true" /><span>Restart</span></button>
     <input aria-label="Playback position" aria-valuetext={`${percentage}% of route`} type="range" min={0} max={100} value={percentage}
       onChange={(event) => move(Number(event.target.value) / 100)} />
     <output aria-live="off">{percentage}%</output>

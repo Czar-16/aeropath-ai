@@ -7,7 +7,7 @@ import { presets } from "../../../src/studio/presets";
 import type { Plan } from "../../../src/studio/plan";
 import { Viewport } from "../viewport/viewport";
 import { usePlanner } from "../studio/use-planner";
-import styles from "./education.module.css";
+import styles from "./navigation-lab.module.css";
 
 const lessons = {
   search: {
@@ -68,11 +68,13 @@ export function NavigationLab() {
   const sample = samples?.find(({ attempt }) => attempt === traceAttempt) ?? samples?.[0];
   const route = plan?.routes.find(({ id }) => id === plan.recommended);
   const resultText = error || (busy || !plan ? "Running experiment…" : plan.explanation);
+  const resultTone = error || plan?.status === "error" || plan?.status === "infeasible" ? "warning"
+    : !busy && route ? "validated" : "pending";
 
   return (
     <section className={styles.experiment} aria-label="Interactive navigation experiments">
       <header className={styles.experimentBar}>
-        <div className={styles.experimentLabel}><ScanLine size={17} aria-hidden="true" /> Planner experiments</div>
+        <h2 className={styles.experimentLabel}><ScanLine size={19} aria-hidden="true" /> Planner experiments</h2>
         <div className={styles.labNav} role="group" aria-label="Experiment">
           {lessonKeys.map((key) => {
             const { Icon, label } = lessons[key];
@@ -84,6 +86,7 @@ export function NavigationLab() {
         <div className={styles.labVisual}>
           <Viewport
             key={lesson}
+            appearance="studio"
             scene={scene}
             routes={plan?.routes}
             selected={route?.id}
@@ -97,7 +100,7 @@ export function NavigationLab() {
         </div>
         <div className={styles.labPanel}>
           <div>
-            <h2>{lessons[lesson].title}</h2>
+            <h3>{lessons[lesson].title}</h3>
             <p>{lessons[lesson].description}</p>
           </div>
           <div className={styles.labFields}>
@@ -143,7 +146,7 @@ export function NavigationLab() {
               </label>
             )}
           </div>
-          <div className={styles.labResults} data-tone={lesson === "proof" && plan ? "proof" : undefined} aria-live="polite">
+          <div className={styles.labResults} data-tone={resultTone} aria-live="polite">
             {lesson === "search" && sample ? <p><b>{count.format(sample.expanded)}</b> expanded nodes. The viewport plots <b>{count.format(sample.points.length)}</b> sampled points.</p> : null}
             {lesson === "clearance" && route?.closest ? <p><b>{decimal.format(route.closest.distance)}&nbsp;m</b> to {route.closest.obstacle} on segment {route.closest.segment + 1}.</p> : null}
             {lesson === "proof" && plan ? <p><b>{plan.status === "infeasible" ? "Proven infeasible" : plan.status === "not_found" ? "Search budget exhausted" : "Search complete"}</b></p> : null}

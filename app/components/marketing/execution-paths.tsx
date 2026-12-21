@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, Box, Monitor, Sparkles, Terminal } from "lucide-react";
-import styles from "./education.module.css";
+import styles from "./execution-paths.module.css";
 
 const paths = {
   manual: {
@@ -50,7 +50,8 @@ export function ExecutionPaths() {
           {pathIds.map((path) => {
             const { Icon, label } = paths[path];
             return (
-              <button type="button" data-mode={path} key={path} aria-pressed={active === path} onClick={() => setActive(path)}>
+              <button type="button" data-mode={path} key={path} aria-pressed={active === path} aria-controls="execution-path-detail"
+                onClick={() => setActive(path)}>
                 <span className={styles.pathGlyph}><Icon size={17} aria-hidden="true" /></span>
                 <span>{label}</span>
                 <ArrowRight size={15} aria-hidden="true" />
@@ -58,7 +59,7 @@ export function ExecutionPaths() {
             );
           })}
         </div>
-        <div className={styles.pathDetail} aria-live="polite">
+        <div className={styles.pathDetail} id="execution-path-detail" aria-live="polite">
           <ol className={styles.pathFlow} data-mode={active}>
             {paths[active].steps.map(([title, detail]) => (
               <li key={title}>

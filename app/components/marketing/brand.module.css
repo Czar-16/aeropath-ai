@@ -1,0 +1,105 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500 800;
+}
+
+.theme {
+  --ink: #16133a;
+  --paper: #fffdf6;
+  --cobalt: #3447d4;
+  --sun: #ffd23f;
+  --coral: #ff6b57;
+  --mint: #c9f5df;
+  --lilac: #cdb4ff;
+  --sky: #cfe3ff;
+  --periwinkle: #9db0ff;
+  --pale-yellow: #ffe9a3;
+  --peach: #ffd9c7;
+  --pale-coral: #ffc4bb;
+  --font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.publicTheme {
+  composes: theme;
+  --site-gutter: 24px;
+  --site-width: 1188px;
+  --card-border: 3px solid var(--ink);
+  --focus-color: var(--cobalt);
+}
+
+.publicTheme :is(:global(.public-wrap), :global(.site-header-inner)) {
+  width: 100%;
+  max-width: var(--site-width);
+  margin-inline: auto;
+  padding-inline: var(--site-gutter);
+}
+.publicTheme :focus-visible { outline: 3px solid var(--focus-color); outline-offset: 4px; }
+.publicTheme main:focus-visible { outline-offset: -5px; }
+.publicTheme ::selection { background: var(--lilac); color: var(--ink); }
+
+.publicTheme :global(.public-button) {
+  min-height: 48px;
+  padding: 10px 19px;
+  border: var(--card-border);
+  border-radius: 999px;
+  background: var(--button-fill, #fff);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.publicTheme :global(.public-button-primary) { --button-fill: var(--sun); }
+.publicTheme :global(.public-button):hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.publicTheme :global(.public-button):active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+.publicTheme :global(.public-button) svg { flex: none; }
+
+.publicTheme :global(.site-brand) {
+  gap: 9px;
+  color: inherit;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.publicTheme :global(.brand-ai) { color: inherit; }
+.publicTheme :global(.brand-mark) {
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.publicTheme :global(.site-footer) { border-top: var(--card-border); background: #fff; }
+.publicTheme :global(.footer-inner) { min-height: 92px; }
+.publicTheme :is(:global(.footer-nav) a, :global(.footer-credit)) {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@media (max-width: 560px) {
+  .publicTheme :global(.footer-nav) { column-gap: 14px; }
+  .publicTheme :global(.footer-nav) a { font-size: 15px; }
+}
+@media (max-width: 359px) {
+  .publicTheme { --site-gutter: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .publicTheme :global(.public-button) { transition: none; }
+  .publicTheme :global(.public-button):is(:hover, :active) { transform: none; }
+}

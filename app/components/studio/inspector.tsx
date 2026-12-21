@@ -45,7 +45,7 @@ export function Inspector({ plan, selected, document, detail, trace, draftActive
   }
   return <section id="studio-inspector" className="inspector" aria-label="Run inspector">
     <header className="inspector-bar">
-      <span className="inspector-label"><ListTree size={16} /> Inspector</span>
+      <h2 className="inspector-label"><ListTree size={16} aria-hidden="true" /> Inspector</h2>
       <div className="inspector-tabs" role="group" aria-label="Inspector sections">
         {tabs.map((name) => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}
       </div>

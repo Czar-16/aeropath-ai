@@ -5,7 +5,7 @@ import { Box, Grid2X2, LocateFixed, Maximize, Minimize, Minus, Move, Plus, Scali
 import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Orthographic } from "./orthographic";
-import { coordinateName, projectionAxes, routeColor, viewNames, viewportColors as color } from "./viewport-model";
+import { coordinateName, projectionAxes, routeStroke, studioPlaygroundColors, viewNames, viewportColors as color } from "./viewport-model";
 import type { CameraCommand, DisplayMode, TransformMode, View, ViewportProps } from "./viewport-model";
 import styles from "./viewport.module.css";
 
@@ -45,7 +45,7 @@ class CanvasBoundary extends Component<{ onError: () => void; children: ReactNod
 }
 
 export function Viewport(props: ViewportProps) {
-  const { scene, routes = [], recommended, hidden = [], proof, explored, draft, compact, presentation, view: controlledView,
+  const { scene, routes = [], recommended, hidden = [], proof, explored, draft, compact, presentation, appearance, view: controlledView,
     onViewChange, selection, onTransformObstacle, displayMode: controlledMode, defaultDisplayMode = "playground",
     onDisplayModeChange, showClearance } = props;
   const root = useRef<HTMLDivElement>(null);
@@ -63,6 +63,8 @@ export function Viewport(props: ViewportProps) {
   const onReady = useCallback(() => setSceneReady(true), []);
   const view = controlledView ?? localView;
   const displayMode = controlledMode ?? localMode;
+  const studio = appearance === "studio";
+  const studioPlayground = studio && displayMode === "playground";
   const projected = projection || webgl === false || contextLost;
   const changeMode = (mode: DisplayMode) => {
     if (controlledMode === undefined) setLocalMode(mode);
@@ -115,21 +117,17 @@ export function Viewport(props: ViewportProps) {
     {projected && <span className={styles.projectionLabel}>{coordinateName(x)}–{coordinateName(y)} projection</span>}
   </>;
   const editing = Boolean(onTransformObstacle && scene.obstacles.some((obstacle) => obstacle.id === selection));
-  return <div ref={root} className={`${styles.root} ${compact ? styles.compact : ""} ${presentation ? styles.presentation : ""} ${pinned ? styles.pinned : ""}`}
+  const endpoints = studioPlayground ? studioPlaygroundColors : color;
+  const showFitLabel = studio && !compact;
+  return <div ref={root} className={`${styles.root} ${studio ? styles.studio : ""} ${compact ? styles.compact : ""} ${presentation ? styles.presentation : ""} ${pinned ? styles.pinned : ""}`}
     role="region" aria-label="Navigation viewport" data-testid="navigation-viewport" data-display-mode={displayMode}>
-    <div className={styles.stage}>
-      {(!sceneReady || projected) && fallback}
-      {!projected && webgl && <div className={styles.renderLayer}>
-        <CanvasBoundary onError={onLost}><SceneCanvas {...stageProps} onLost={onLost} onReady={onReady} /></CanvasBoundary>
-      </div>}
-    </div>
     <div className={styles.top}>
       {!presentation && <div className={styles.toolGroup} role="group" aria-label="Viewport display mode">
         <button type="button" aria-pressed={displayMode === "playground"} onClick={() => changeMode("playground")}>
-          <Shapes size={14} aria-hidden="true" /> Playground
+          {!studio && <Shapes size={14} aria-hidden="true" />} Playground
         </button>
         <button type="button" title="Show exact collision boundaries" aria-pressed={displayMode === "technical"} onClick={() => changeMode("technical")}>
-          <Grid2X2 size={14} aria-hidden="true" /> Technical
+          {!studio && <Grid2X2 size={14} aria-hidden="true" />} Technical
         </button>
       </div>}
       {!presentation && <div className={`${styles.toolGroup} ${styles.cameraButtons}`} role="group" aria-label="Camera view">
@@ -148,7 +146,10 @@ export function Viewport(props: ViewportProps) {
           <button type="button" className={styles.icon} title="Zoom out" aria-label="Zoom out" onClick={() => cameraAction("out")}><Minus size={14} aria-hidden="true" /></button>
           <button type="button" className={styles.icon} title="Zoom in" aria-label="Zoom in" onClick={() => cameraAction("in")}><Plus size={14} aria-hidden="true" /></button>
         </>}
-        <button type="button" className={styles.icon} title="Fit scene" aria-label="Fit scene" onClick={() => cameraAction("fit")}><LocateFixed size={14} aria-hidden="true" /></button>
+        <button type="button" className={showFitLabel ? undefined : styles.icon} title="Fit scene"
+          aria-label={showFitLabel ? undefined : "Fit scene"} onClick={() => cameraAction("fit")}>
+          {showFitLabel ? "Recentre" : <LocateFixed size={14} aria-hidden="true" />}
+        </button>
         {!presentation && <button type="button" className={styles.toggle} title="Switch projection" aria-label="2D projection" aria-pressed={projected} disabled={webgl === false || contextLost}
           onClick={() => setProjection((previous) => !previous)}>{projected ? "2D" : <Box size={14} aria-hidden="true" />}</button>}
         <button type="button" className={styles.icon} title={expanded || pinned ? "Exit fullscreen" : "Fullscreen"}
@@ -156,23 +157,32 @@ export function Viewport(props: ViewportProps) {
           {expanded || pinned ? <Minimize size={14} aria-hidden="true" /> : <Maximize size={14} aria-hidden="true" />}
         </button>
       </div>
-      {editing && <div className={styles.toolGroup} role="group" aria-label="Obstacle transform">
+      {editing && <div className={`${styles.toolGroup} ${styles.transformGroup}`} role="group" aria-label="Obstacle transform">
         <button type="button" aria-pressed={transform === "translate"} onClick={() => setTransform("translate")}><Move size={14} aria-hidden="true" /> Move</button>
         <button type="button" aria-pressed={transform === "scale"} onClick={() => setTransform("scale")}><Scaling size={14} aria-hidden="true" /> Resize</button>
+      </div>}
+    </div>
+    <div className={styles.stage}>
+      {(!sceneReady || projected) && fallback}
+      {!projected && webgl && <div className={styles.renderLayer}>
+        <CanvasBoundary onError={onLost}><SceneCanvas {...stageProps} onLost={onLost} onReady={onReady} /></CanvasBoundary>
       </div>}
     </div>
     {!presentation && <div className={styles.bottom}>
       <div className={styles.legend} role="group" aria-label="Viewport legend">
         {!compact && (
           <>
-            <span><i style={{ background: color.start }} /> Start</span>
-            <span><i style={{ background: color.goal }} /> Goal</span>
+            <span><i style={{ background: endpoints.start }} /> Start</span>
+            <span><i style={{ background: endpoints.goal }} /> Goal</span>
           </>
         )}
-        {shown.map(({ id, rank }) => <span key={id} title={id === recommended ? `Route ${rank}, recommended` : `Route ${rank}`}>
-          <i className={id === recommended ? styles.solid : styles.dashed} style={{ color: routeColor(rank) }} />
-          Route {rank}{id === recommended && <b> ✓</b>}
-        </span>)}
+        {shown.map(({ id, rank }) => {
+          const stroke = routeStroke(rank, id === recommended, studioPlayground);
+          return <span key={id} title={id === recommended ? `Route ${rank}, recommended` : `Route ${rank}`}>
+            <i className={styles[stroke.pattern]} style={{ color: stroke.color }} />
+            Route {rank}{id === recommended && <b> ✓</b>}
+          </span>;
+        })}
         {proof && <span><i style={{ background: color.proof }} /> Proof</span>}
         {draft && <span><i style={{ background: color.draft }} /> Draft</span>}
         {explored?.length ? <span><i style={{ background: color.search }} /> Explored</span> : null}

@@ -22,8 +22,9 @@ export function Brand() {
 
 export function SiteNav() {
   const pathname = usePathname();
+  const isStudio = pathname === "/studio";
   return (
-    <header className={pathname === "/" ? `site-header ${landingStyles.header}` : "site-header"}>
+    <header className={`site-header ${landingStyles.header} ${isStudio ? landingStyles.studioHeader : ""}`}>
       <div className="site-header-inner">
         <Link className="site-brand-link" href="/" aria-label="AeroPath AI home" aria-current={pathname === "/" ? "page" : undefined}>
           <Brand />
@@ -37,7 +38,7 @@ export function SiteNav() {
           <a className="site-source" href="https://github.com/Czar-16/aeropath-ai" aria-label="AeroPath AI on GitHub">
             <Code2 size={17} aria-hidden="true" /><span>GitHub</span>
           </a>
-          {pathname !== "/studio" && (
+          {!isStudio && (
             <Link className="public-button public-button-primary site-launch" href="/studio">
               Launch Studio <ArrowUpRight size={15} aria-hidden="true" />
             </Link>

@@ -29,12 +29,10 @@ export function Results({ plan, selected, hidden, select, toggle, compare, busy,
       {plan.routes.length ? <Check size={14} /> : <CircleAlert size={14} />}
       {statusLabels[plan.status]}
     </div>}
-    {plan?.routes.map((item) => <article key={item.id} className="route-card"
-      data-selected={item.id === selected} style={{ "--route-color": routeColor(item.rank) } as React.CSSProperties}>
+    {plan?.routes.map((item) => <article key={item.id} className="route-card" data-selected={item.id === selected}>
       <div className="route-card-top">
         <button type="button" className="route-select" onClick={() => select(item.id)}
           aria-pressed={item.id === selected} aria-label={`Select route ${item.rank}`}>
-          <span className="route-index">{String(item.rank).padStart(2, "0")}</span>
           <strong>Route {item.rank}</strong>
           {item.id === plan.recommended && <span title="Recommended" className="recommended-mark"><Check size={13} /></span>}
         </button>
@@ -42,9 +40,9 @@ export function Results({ plan, selected, hidden, select, toggle, compare, busy,
           onClick={() => toggle(item.id)}>{hidden.includes(item.id) ? <EyeOff size={16} /> : <Eye size={16} />}</button>
       </div>
       <dl className="route-measures">
-        <div><dt>Length</dt><dd>{metres(item.metrics.length_m)}</dd></div>
-        <div><dt>Clearance</dt><dd>{metres(item.metrics.min_clearance_m)}</dd></div>
-        <div><dt>Points</dt><dd>{item.waypoints.length}</dd></div>
+        <div><dt className="sr-only">Length</dt><dd className="route-length">{metres(item.metrics.length_m)}</dd></div>
+        <div className="route-support"><dt className="sr-only">Minimum clearance</dt><dd>{metres(item.metrics.min_clearance_m)} clearance</dd></div>
+        <div className="route-support"><dt className="sr-only">Waypoints</dt><dd>{item.waypoints.length} points</dd></div>
       </dl>
     </article>)}
     {plan && <section className="panel-section recommendation">

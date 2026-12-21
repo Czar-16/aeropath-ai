@@ -2,6 +2,7 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
+import { Billboard } from "@react-three/drei/core/Billboard.js";
 import { Line } from "@react-three/drei/core/Line.js";
 import { TransformControls } from "@react-three/drei/core/TransformControls.js";
 import { useEffect, useMemo, useRef } from "react";
@@ -14,8 +15,9 @@ import { CanvasControls } from "./canvas-controls";
 import { FlightDrone, PlaygroundBuilding, PlaygroundLight, PlaygroundTerrain } from "./playground-world";
 import { SceneLabel } from "./scene-label";
 import type { LabelLayer } from "./scene-label";
-import { boxCenter, boxSize, playbackPose, projectionAxes, routeColor, viewMetrics, viewportColors as color } from "./viewport-model";
-import type { CanvasSceneProps, DisplayMode, TransformMode, View } from "./viewport-model";
+import { boxCenter, boxSize, playbackPose, projectionAxes, routeStroke, studioPlaygroundColors as studioColor,
+  viewMetrics, viewportColors as color } from "./viewport-model";
+import type { CanvasSceneProps, DisplayMode, RoutePattern, TransformMode, View } from "./viewport-model";
 import styles from "./viewport.module.css";
 
 const emptyRoutes: NonNullable<CanvasSceneProps["routes"]> = [];
@@ -40,11 +42,37 @@ function frameSegments({ min, max }: Aabb): [number, number, number][] {
   return points;
 }
 
-function Frame({ box, tint, opacity = 1, width = 1, depth = true }: {
-  box: Aabb; tint: string; opacity?: number; width?: number; depth?: boolean;
+function Frame({ box, tint, opacity = 1, width = 1, depth = true, toneMapped = true }: {
+  box: Aabb; tint: string; opacity?: number; width?: number; depth?: boolean; toneMapped?: boolean;
 }) {
   const points = useMemo(() => frameSegments(box), [box]);
-  return <Line points={points} segments color={tint} lineWidth={width} transparent opacity={opacity} depthTest={depth} depthWrite={false} renderOrder={depth ? 0 : 2} />;
+  return <Line points={points} segments color={tint} lineWidth={width} transparent opacity={opacity}
+    depthTest={depth} depthWrite={false} renderOrder={depth ? 0 : 2} toneMapped={toneMapped} />;
+}
+
+function OutlinedBox({ box, paint, outline = studioColor.ink, onClick }: {
+  box: Aabb; paint: { top: string; front: string; side: string }; outline?: string;
+  onClick?: (event: ThreeEvent<MouseEvent>) => void;
+}) {
+  const [x, y, z] = boxSize(box);
+  return <>
+    <mesh position={toView(boxCenter(box))} onClick={onClick}>
+      <boxGeometry args={[Math.max(x, .001), Math.max(z, .001), Math.max(y, .001)]} />
+      {[paint.side, paint.side, paint.top, paint.side, paint.front, paint.front].map((tint, index) =>
+        <meshBasicMaterial key={index} attach={`material-${index}`} color={tint} toneMapped={false}
+          polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />)}
+    </mesh>
+    <Frame box={box} tint={outline} width={2.4} toneMapped={false} />
+  </>;
+}
+
+function StudioTerrain({ bounds, span }: { bounds: Aabb; span: number }) {
+  const box = useMemo<Aabb>(() => {
+    const [minX, minY, floor] = bounds.min;
+    const [maxX, maxY] = bounds.max;
+    return { min: [minX, minY, floor - span * .043], max: [maxX, maxY, floor] };
+  }, [bounds, span]);
+  return <OutlinedBox box={box} paint={studioColor.grass} />;
 }
 
 function Floor({ bounds, ceiling, labels }: { bounds: Aabb; ceiling: number; labels: LabelLayer }) {
@@ -105,9 +133,9 @@ type PointerTarget = EventTarget & {
   releasePointerCapture: (id: number) => void;
 };
 
-function Endpoint({ endpoint, point, floor, span, view, onMove, labels, playful }: {
+function Endpoint({ endpoint, point, floor, span, view, onMove, labels, playful, studioPlayground }: {
   endpoint: "start" | "goal"; point: Point3; floor: number; span: number; view: View; labels: LabelLayer;
-  onMove?: CanvasSceneProps["onMovePoint"]; playful: boolean;
+  onMove?: CanvasSceneProps["onMovePoint"]; playful: boolean; studioPlayground: boolean;
 }) {
   const group = useRef<Group>(null);
   const drag = useRef<{ plane: Plane; delta: Vector3; original: Vector3; id: number } | null>(null);
@@ -172,7 +200,16 @@ function Endpoint({ endpoint, point, floor, span, view, onMove, labels, playful 
       <sphereGeometry args={[radius * 1.82, 16, 12]} />
       <meshBasicMaterial visible={false} />
     </mesh>
-    {playful ? <>
+    {studioPlayground ? <Billboard>
+      <mesh renderOrder={4}>
+        <circleGeometry args={[radius * 1.05, 32]} />
+        <meshBasicMaterial color={studioColor[endpoint]} toneMapped={false} transparent />
+      </mesh>
+      <mesh renderOrder={4}>
+        <ringGeometry args={[radius * 1.05, radius * 1.32, 32]} />
+        <meshBasicMaterial color={studioColor.ink} toneMapped={false} transparent />
+      </mesh>
+    </Billboard> : playful ? <>
       <mesh>
         {endpoint === "start" ? <sphereGeometry args={[radius * 1.04, 12, 8]} /> : <octahedronGeometry args={[radius * 1.45]} />}
         <meshLambertMaterial color={accent} emissive={tint} emissiveIntensity={.23} />
@@ -185,21 +222,27 @@ function Endpoint({ endpoint, point, floor, span, view, onMove, labels, playful 
       <sphereGeometry args={[radius, 20, 16]} />
       <meshBasicMaterial color={tint} />
     </mesh>}
-    <mesh rotation={horizontalRotation} position={[0, floor - point[2], 0]}>
-      <ringGeometry args={[radius * 1.32, radius * 1.56, 32]} />
-      <meshBasicMaterial color={tint} transparent opacity={0.64} side={DoubleSide} />
-    </mesh>
-    <Line points={[[0, 0, 0], [0, floor - point[2], 0]]} color={tint} lineWidth={1.1} transparent opacity={0.42} />
-    <SceneLabel layer={labels} className={styles.endpoint} text={name} tint={tint} marker={`viewport-${endpoint}-marker`} />
+    {!studioPlayground && <>
+      <mesh rotation={horizontalRotation} position={[0, floor - point[2], 0]}>
+        <ringGeometry args={[radius * 1.32, radius * 1.56, 32]} />
+        <meshBasicMaterial color={tint} transparent opacity={0.64} side={DoubleSide} />
+      </mesh>
+      <Line points={[[0, 0, 0], [0, floor - point[2], 0]]} color={tint} lineWidth={1.1} transparent opacity={0.42} />
+    </>}
+    <SceneLabel layer={labels} className={styles.endpoint} text={name} tint={studioPlayground ? studioColor.ink : tint}
+      marker={`viewport-${endpoint}-marker`} />
   </group>;
 }
 
-function BoxMesh({ obstacle, selected, onSelect, displayMode }: {
+function BoxMesh({ obstacle, selected, onSelect, displayMode, studioPlayground }: {
   obstacle: Obstacle; selected: boolean; onSelect?: CanvasSceneProps["onSelectObstacle"]; displayMode: DisplayMode;
+  studioPlayground: boolean;
 }) {
   const [x, y, z] = boxSize(obstacle);
   const dimensions = [Math.max(x, 0.001), Math.max(z, 0.001), Math.max(y, 0.001)] as const;
-  const local: Aabb = { min: [-x / 2, -y / 2, -z / 2], max: [x / 2, y / 2, z / 2] };
+  const local = useMemo<Aabb>(() => ({ min: [-x / 2, -y / 2, -z / 2], max: [x / 2, y / 2, z / 2] }), [x, y, z]);
+  if (studioPlayground) return <OutlinedBox box={local} paint={studioColor.obstacle} outline={selected ? "#3447D4" : studioColor.ink}
+    onClick={onSelect && ((event) => { event.stopPropagation(); onSelect(obstacle.id); })} />;
   if (displayMode === "playground" && Math.min(x, y, z) > 0) return <>
     <PlaygroundBuilding obstacle={obstacle} selected={selected} onSelect={onSelect} />
     {selected && <Frame box={local} tint="#364eb3" width={1.8} />}
@@ -213,9 +256,9 @@ function BoxMesh({ obstacle, selected, onSelect, displayMode }: {
   </>;
 }
 
-function EditableBox({ obstacle, transform, onSelect, onTransform, displayMode }: {
+function EditableBox({ obstacle, transform, onSelect, onTransform, displayMode, studioPlayground }: {
   obstacle: Obstacle; transform: TransformMode; onSelect?: CanvasSceneProps["onSelectObstacle"]; onTransform: NonNullable<CanvasSceneProps["onTransformObstacle"]>;
-  displayMode: DisplayMode;
+  displayMode: DisplayMode; studioPlayground: boolean;
 }) {
   const group = useRef<Group>(null);
   const center = toView(boxCenter(obstacle));
@@ -237,19 +280,21 @@ function EditableBox({ obstacle, transform, onSelect, onTransform, displayMode }
 
   return <>
     <group ref={group} position={center}>
-      <BoxMesh obstacle={obstacle} onSelect={onSelect} displayMode={displayMode} selected />
+      <BoxMesh obstacle={obstacle} onSelect={onSelect} displayMode={displayMode} studioPlayground={studioPlayground} selected />
     </group>
     <TransformControls object={group as React.RefObject<Group>} mode={transform} size={0.78} onMouseUp={commit} />
   </>;
 }
 
-function Path({ points, tint, width, opacity = 1, dashed = false, span, depth = false, renderOrder = 2 }: {
-  points: readonly Point3[]; tint: string; width: number; opacity?: number; dashed?: boolean; span: number; depth?: boolean; renderOrder?: number;
+function Path({ points, tint, width, opacity = 1, pattern = "solid", span, depth = false, renderOrder = 2, toneMapped = true }: {
+  points: readonly Point3[]; tint: string; width: number; opacity?: number; pattern?: RoutePattern; span: number;
+  depth?: boolean; renderOrder?: number; toneMapped?: boolean;
 }) {
   const mapped = useMemo(() => points.map(toView), [points]);
   if (mapped.length < 2) return null;
   return <Line points={mapped} color={tint} lineWidth={width} transparent opacity={opacity}
-    dashed={dashed} dashSize={span * 0.025} gapSize={span * 0.015} depthTest={depth} depthWrite={false} renderOrder={renderOrder} />;
+    dashed={pattern !== "solid"} dashSize={span * (pattern === "dotted" ? 0.010 : 0.025)} gapSize={span * 0.015}
+    depthTest={depth} depthWrite={false} renderOrder={renderOrder} toneMapped={toneMapped} />;
 }
 
 function Waypoints({ points, tint, radius, opacity = 1, depth = false }: {
@@ -287,7 +332,7 @@ function ProofGeometry({ proof, scene, span }: { proof: NonNullable<CanvasSceneP
       <Waypoints points={[evidence.farthestCorner]} tint={color.proof} radius={span * 0.016} />
     </>;
   }
-  if (evidence.kind === "distance_limit") return <Path points={[scene.start, scene.goal]} tint={color.proof} width={2} dashed span={span} />;
+  if (evidence.kind === "distance_limit") return <Path points={[scene.start, scene.goal]} tint={color.proof} width={2} pattern="dashed" span={span} />;
   if (evidence.kind === "empty_operating_space") {
     const ceilings = [evidence.allowedMinAltitudeM, evidence.allowedMaxAltitudeM];
     return <>{ceilings.map((z, index) => <Frame key={index}
@@ -316,53 +361,61 @@ function ClearOnContextLoss({ onLost }: { onLost: () => void }) {
 export default function SceneCanvas({ onLost, onReady, ...props }: CanvasSceneProps & { onLost: () => void; onReady: () => void }) {
   const { scene, routes = emptyRoutes, hidden = emptyIds, selected, recommended, proof, explored, draft, playback,
     showClearance, selection, onSelectObstacle, onMovePoint, onTransformObstacle, view, transform, command, syncCamera,
-    displayMode, presentation, previewFlight } = props;
+    appearance, displayMode, presentation, previewFlight } = props;
   const { span } = viewMetrics(scene.bounds);
   const labels = useRef<HTMLDivElement>(null);
   const shown = routes.filter(({ id }) => !hidden.includes(id));
   const activeRoute = shown.find(({ id }) => id === (selected ?? recommended));
   const closest = activeRoute?.closest;
   const playful = displayMode === "playground";
+  const studioPlayground = playful && appearance === "studio";
   const pose = playback ? playbackPose(playback) : undefined;
   const [horizontal, vertical] = projectionAxes(view);
   return <>
     <div className={styles.labelLayer} ref={labels} aria-hidden="true" />
     <Canvas
     aria-label={`3D navigation scene. ${view === "perspective" ? "Perspective view" : `${"XYZ"[horizontal]}/${"XYZ"[vertical]} view`}`}
-    dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} shadows={playful && scene.obstacles.length <= 32 ? "percentage" : false} frameloop="demand" onCreated={onReady}>
-    <CanvasControls bounds={scene.bounds} view={view} command={command} syncCamera={syncCamera} presentation={presentation} playful={playful} />
+    dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} shadows={playful && !studioPlayground && scene.obstacles.length <= 32 ? "percentage" : false}
+    frameloop="demand" onCreated={onReady}>
+    <CanvasControls bounds={scene.bounds} view={view} command={command} syncCamera={syncCamera}
+      presentation={presentation} playful={playful} studioPlayground={studioPlayground} />
     <ClearOnContextLoss onLost={onLost} />
     {playful ? <>
       <PlaygroundLight bounds={scene.bounds} />
-      <PlaygroundTerrain bounds={scene.bounds} />
+      {studioPlayground ? <StudioTerrain bounds={scene.bounds} span={span} /> : <PlaygroundTerrain bounds={scene.bounds} />}
     </> : <Floor bounds={scene.bounds} ceiling={scene.max_altitude} labels={labels} />}
     {scene.obstacles.map((obstacle) => obstacle.id === selection && onTransformObstacle
-      ? <EditableBox key={obstacle.id} obstacle={obstacle} transform={transform} onSelect={onSelectObstacle} onTransform={onTransformObstacle} displayMode={displayMode} />
+      ? <EditableBox key={obstacle.id} obstacle={obstacle} transform={transform} onSelect={onSelectObstacle} onTransform={onTransformObstacle}
+        displayMode={displayMode} studioPlayground={studioPlayground} />
       : <group key={obstacle.id} position={toView(boxCenter(obstacle))}>
-        <BoxMesh obstacle={obstacle} selected={obstacle.id === selection} onSelect={onSelectObstacle} displayMode={displayMode} />
+        <BoxMesh obstacle={obstacle} selected={obstacle.id === selection} onSelect={onSelectObstacle}
+          displayMode={displayMode} studioPlayground={studioPlayground} />
       </group>)}
     {shown.map((route) => {
       const emphasis = route.id === (selected ?? recommended);
-      const tint = routeColor(route.rank);
-      const opacity = emphasis ? 1 : 0.83;
-      const width = emphasis ? 4.6 : 2.55;
-      const dashed = route.id !== recommended;
+      const { color: tint, pattern } = routeStroke(route.rank, route.id === recommended, studioPlayground);
+      const opacity = emphasis || studioPlayground ? 1 : 0.83;
+      const width = studioPlayground ? (emphasis ? 5.2 : 3.2) : (emphasis ? 4.6 : 2.55);
       return <group key={route.id}>
-        {playful && emphasis && <Path points={route.waypoints} tint="#fff9e6" width={width + 2.8} dashed={dashed} span={span} depth renderOrder={2} />}
-        <Path points={route.waypoints} tint={tint} width={width} opacity={opacity} dashed={dashed} span={span} depth={playful} renderOrder={emphasis ? 3 : 2} />
+        {playful && emphasis && !studioPlayground && <Path points={route.waypoints} tint="#fff9e6" width={width + 2.8}
+          pattern={pattern} span={span} depth />}
+        <Path points={route.waypoints} tint={tint} width={width} opacity={opacity} pattern={pattern} span={span}
+          depth={playful} renderOrder={emphasis ? 3 : 2} toneMapped={!studioPlayground} />
         <Waypoints points={route.waypoints.slice(1, -1)} tint={tint} radius={span * (emphasis ? 0.013 : 0.009)} opacity={opacity} depth={playful} />
       </group>;
     })}
-    <Endpoint endpoint="start" point={scene.start} floor={scene.bounds.min[2]} span={span} view={view} onMove={onMovePoint} labels={labels} playful={playful} />
-    <Endpoint endpoint="goal" point={scene.goal} floor={scene.bounds.min[2]} span={span} view={view} onMove={onMovePoint} labels={labels} playful={playful} />
+    <Endpoint endpoint="start" point={scene.start} floor={scene.bounds.min[2]} span={span} view={view} onMove={onMovePoint}
+      labels={labels} playful={playful} studioPlayground={studioPlayground} />
+    <Endpoint endpoint="goal" point={scene.goal} floor={scene.bounds.min[2]} span={span} view={view} onMove={onMovePoint}
+      labels={labels} playful={playful} studioPlayground={studioPlayground} />
     {explored?.length ? <SearchPoints points={explored} span={span} /> : null}
     {showClearance && closest ? <>
-      <Path points={[closest.onRoute, closest.onBox]} tint={color.clearance} width={2.5} dashed span={span} />
+      <Path points={[closest.onRoute, closest.onBox]} tint={color.clearance} width={2.5} pattern="dashed" span={span} />
       <Waypoints points={[closest.onRoute, closest.onBox]} tint={color.clearance} radius={span * 0.012} />
       <SceneLabel layer={labels} position={toView(closest.onBox)} className={styles.clearance} text={`${closest.distance.toFixed(3)} m`} />
     </> : null}
     {draft && <>
-      <Path points={draft.points} tint={color.draft} width={1.7} dashed span={span} />
+      <Path points={draft.points} tint={color.draft} width={1.7} pattern="dashed" span={span} />
       <Waypoints points={draft.points.slice(1, -1)} tint={color.draft} radius={span * 0.014} />
       {draft.invalidSegments.map((index) => <Path key={index} points={draft.points.slice(index, index + 2)} tint={color.invalid} width={2.5} span={span} />)}
     </>}

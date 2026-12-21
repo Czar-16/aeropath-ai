@@ -92,7 +92,7 @@ export function SceneControls({ scene, selection, onSelect, edit }: Props) {
         </select>
       </label>
     </details>
-    <details className="panel-section">
+    <details className="panel-section bounds-panel">
       <summary>Environment bounds <small>m</small></summary>
       <Coordinates label="Bounds min" point={scene.bounds.min} onChange={(min) => update({ bounds: { ...scene.bounds, min } })} />
       <Coordinates label="Bounds max" point={scene.bounds.max} onChange={(max) => update({ bounds: { ...scene.bounds, max } })} />

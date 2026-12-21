@@ -4,7 +4,18 @@ The geometry engine measures distance continuously along each straight segment. 
 
 The CLI runs this engine through the native tool-calling agent, writes a validated JSON result and JSONL log, and can restore an atomic file session. The web studio runs manual planning in a browser worker and AI planning in an isolated server worker.
 
-See [SKILLS.md](SKILLS.md) for development guidance and [HANDOFF.md](HANDOFF.md) for current state.
+See the [README](README.md) for setup and verification commands.
+
+```mermaid
+flowchart LR
+  Manual[Manual Studio] --> Browser[Browser worker]
+  AI[AI Studio] --> Server[Server-side agent and worker]
+  CLI[Command line] --> Tools[Native tool calls]
+  Browser --> Engine[Shared TypeScript navigation engine]
+  Server --> Engine
+  Tools --> Engine
+  Engine --> Result[Validated routes or feasibility evidence]
+```
 
 ## Web engine
 
@@ -18,7 +29,7 @@ The AI endpoint is disabled by default. For enabled hosts, its Node worker uses 
 
 The studio persists versioned scenes and custom waypoints locally. Results are computed from the active scene, including when the studio reloads. The CLI persists effective constraints in versioned, atomically written files.
 
-The production build bundles the server worker to `dist/aeropath-ai-worker.mjs`. Run `npm start` from the project root with that bundle, the `.next` build, and production dependencies available. The browser acceptance suite runs against this server on loopback. See [README.md](README.md) for setup and [PROGRESS.md](PROGRESS.md) for verification.
+The production build bundles the server worker to `dist/aeropath-ai-worker.mjs`. Run `npm start` from the project root with that bundle, the `.next` build, and production dependencies available. The browser acceptance suite runs against this server on loopback.
 
 ## From a scene edit to a route
 

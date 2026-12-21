@@ -1,0 +1,219 @@
+.heroDiagram, .architectureMap {
+  min-width: 0;
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
+}
+
+.heroDiagram [data-mode="manual"], .architectureMap [data-mode="manual"] { --mode-fill: var(--sky); }
+.heroDiagram [data-mode="ai"], .architectureMap [data-mode="ai"] { --mode-fill: var(--lilac); }
+.heroDiagram [data-mode="cli"], .architectureMap [data-mode="cli"] { --mode-fill: var(--pale-yellow); }
+
+.heroDiagram {
+  --source-height: clamp(42px, 4.3vw, 53px);
+  --source-gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(28px, .45fr) minmax(0, 1.08fr);
+  align-items: center;
+  padding: clamp(16px, 4vw, 42px);
+  background: color-mix(in srgb, var(--lilac) 70%, white);
+}
+.diagramSources { display: grid; grid-auto-rows: var(--source-height); gap: var(--source-gap); }
+.diagramSources span, .diagramEngine {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px clamp(7px, 1vw, 13px);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--mode-fill);
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.diagramEngine {
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 100px;
+  background: var(--mint);
+  text-align: center;
+  text-wrap: balance;
+}
+.diagramSources svg, .diagramEngine svg { flex: none; }
+.diagramConverge {
+  position: relative;
+  height: calc(2 * (var(--source-height) + var(--source-gap)) + 2px);
+  margin-right: 7px;
+}
+.diagramConverge::before, .diagramConverge::after { content: ""; position: absolute; left: 0; }
+.diagramConverge::before {
+  inset-block: 0;
+  width: 55%;
+  border-block: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
+  border-radius: 0 8px 8px 0;
+}
+.diagramConverge::after {
+  top: calc(50% - 1px);
+  right: 0;
+  border-top: 2px solid var(--ink);
+}
+.diagramConverge span {
+  position: absolute;
+  top: calc(50% - 4px);
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.architectureMap { overflow: clip; background: white; }
+.mapHeader, .pathDetail, .core { padding: clamp(17px, 2.5vw, 30px); }
+.mapHeader {
+  border-bottom: 2px solid var(--ink);
+  background: var(--ink);
+  color: white;
+}
+.mapHeader h2, .coreHeading, .sectionHeading {
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+.mapHeader h2 { margin: 0; font-size: clamp(27px, 3.3vw, 44px); }
+.mapHeader p { margin: 7px 0 0; font-size: clamp(15px, 1.6vw, 17px); }
+.mapBody { display: grid; grid-template-columns: minmax(208px, .52fr) minmax(0, 1.48fr); }
+.pathPicker {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: clamp(13px, 2.3vw, 27px);
+  border-right: 2px solid var(--ink);
+  background: var(--paper);
+}
+.pathPicker button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  min-width: 0;
+  min-height: 50px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+  transition: background-color 150ms, box-shadow 150ms, transform 150ms;
+}
+.pathPicker button:is(:hover, [aria-pressed="true"]) { background: var(--mode-fill); }
+.pathPicker button[aria-pressed="true"] { box-shadow: 3px 3px 0 var(--ink); }
+.pathPicker button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.pathPicker button:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+.pathGlyph {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--mode-fill);
+}
+.pathPicker [aria-pressed="true"] .pathGlyph { background: white; }
+.pathDetail { min-width: 0; }
+.pathFlow { display: grid; gap: 15px; margin: 0; padding: 0; list-style: none; }
+.pathFlow li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+}
+.pathFlow li:not(:last-child)::before {
+  position: absolute;
+  content: "";
+  top: 12px;
+  bottom: -25px;
+  left: 6px;
+  border-left: 2px solid var(--ink);
+}
+.pathNode {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin-top: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--mode-fill);
+}
+.pathFlow li:last-child .pathNode { background: var(--mint); }
+.pathFlow b, .pathExample b { font-weight: 800; }
+.pathFlow p { max-width: 60ch; margin: 2px 0 0; line-height: 1.45; }
+.pathExample {
+  display: grid;
+  justify-self: start;
+  gap: 4px;
+  margin: 17px 0 0 25px;
+  padding: 9px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lilac) 33%, white);
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+.core { border-top: 2px solid var(--ink); background: var(--mint); }
+.coreHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 16px;
+  font-size: clamp(21px, 2.55vw, 32px);
+}
+.coreHeading svg { flex: none; }
+.coreSteps, .archNotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.coreSteps { gap: 16px; margin: 0; padding: 0; list-style: none; }
+.coreSteps li + li { border-left: 2px solid var(--ink); padding-left: 16px; }
+.coreSteps h4 { margin: 0 0 4px; font-weight: 800; line-height: 1.25; }
+.coreSteps p, .archNotes p { margin: 0; line-height: 1.5; }
+
+.boundaries { margin-top: clamp(42px, 6.1vw, 82px); }
+.sectionHeading { margin: 0 0 20px; font-size: clamp(30px, 4.2vw, 52px); }
+.archNotes { gap: clamp(16px, 2.6vw, 30px); }
+.archNotes article { padding-top: 13px; border-top: 5px solid var(--note-accent, var(--lilac)); }
+.archNotes article:nth-child(2) { --note-accent: var(--cobalt); }
+.archNotes article:nth-child(3) { --note-accent: var(--coral); }
+.archNotes h3 { margin: 0 0 7px; font-size: clamp(19px, 2vw, 25px); font-weight: 800; line-height: 1.15; }
+.finalActions { display: flex; flex-wrap: wrap; gap: 13px; margin-top: clamp(24px, 3.7vw, 42px); }
+
+@media (max-width: 640px) {
+  .heroDiagram { padding-inline: clamp(12px, 4vw, 26px); }
+  .mapBody, .coreSteps, .archNotes { grid-template-columns: minmax(0, 1fr); }
+  .pathPicker { grid-template-columns: repeat(3, minmax(0, 1fr)); border-right: 0; border-bottom: 2px solid var(--ink); }
+  .pathPicker button {
+    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 5px;
+    min-height: 63px;
+    padding-inline: 3px;
+    font-size: .84rem;
+    text-align: center;
+  }
+  .pathPicker button > svg { display: none; }
+  .pathGlyph { width: 26px; height: 26px; }
+  .pathGlyph svg { width: 15px; height: 15px; }
+  .coreSteps li + li { border-left: 0; border-top: 2px solid var(--ink); padding: 13px 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pathPicker button { transition: none; }
+  .pathPicker button:active { transform: none; }
+}

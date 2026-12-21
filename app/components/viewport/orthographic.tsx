@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { Aabb, Point3 } from "../../../src/geometry.ts";
 import { roundCoordinate } from "../../../src/studio/coordinates.ts";
-import { coordinateName, playbackPose, projectionAxes, routeColor, viewportColors as color, viewMetrics } from "./viewport-model";
-import type { CanvasSceneProps } from "./viewport-model";
+import { coordinateName, playbackPose, projectionAxes, routeStroke, studioPlaygroundColors as studioColor,
+  viewportColors as color, viewMetrics } from "./viewport-model";
+import type { CanvasSceneProps, RoutePattern } from "./viewport-model";
 import styles from "./viewport.module.css";
 
 type ScreenPoint = [number, number];
 type Drag = { pointerId: number; from: ScreenPoint; to: ScreenPoint; target: "start" | "goal" | "pan" | "obstacle"; bounds?: Aabb };
+const routeDashes: Record<RoutePattern, number[]> = { solid: [], dashed: [6, 5], dotted: [1, 5] };
 
 function adjusted(value: number) {
   return roundCoordinate(Math.min(1000, Math.max(-1000, value)));
@@ -17,7 +19,7 @@ function adjusted(value: number) {
 
 export function Orthographic(props: CanvasSceneProps) {
   const { scene, routes = [], selected, recommended, hidden = [], proof, explored, draft, playback, showClearance,
-    onSelectObstacle, selection, onMovePoint, onTransformObstacle, view, command, transform, displayMode, presentation } = props;
+    onSelectObstacle, selection, onMovePoint, onTransformObstacle, view, command, transform, appearance, displayMode, presentation } = props;
   const surface = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -39,6 +41,8 @@ export function Orthographic(props: CanvasSceneProps) {
   const shown = routes.filter(({ id }) => !hidden.includes(id));
   const closest = shown.find(({ id }) => id === (selected ?? recommended))?.closest;
   const selectedBox = scene.obstacles.find(({ id }) => id === selection);
+  const playful = displayMode === "playground";
+  const studioPlayground = playful && appearance === "studio";
 
   function draw() {
     const canvas = surface.current;
@@ -72,7 +76,7 @@ export function Orthographic(props: CanvasSceneProps) {
       context.fillStyle = tint;
       context.fill();
     };
-    const rectangle = (box: Aabb, stroke: string, fill?: string) => {
+    const rectangle = (box: Aabb, stroke: string, fill?: string, weight = 1) => {
       const [left, bottom] = position(box.min);
       const [right, top] = position(box.max);
       if (fill) {
@@ -80,21 +84,24 @@ export function Orthographic(props: CanvasSceneProps) {
         context.fillRect(left, top, right - left, bottom - top);
       }
       context.strokeStyle = stroke;
-      context.lineWidth = 1;
+      context.lineWidth = weight;
       context.strokeRect(left, top, right - left, bottom - top);
       return { left, bottom, right, top };
     };
-    const playful = displayMode === "playground";
-    const bounds = rectangle(scene.bounds, playful ? "#819e73" : color.boundary, playful ? "#cee5b6" : "#dfe8f4");
-    for (let i = Math.ceil(scene.bounds.min[x] / step); i <= Math.floor(scene.bounds.max[x] / step); i++) {
-      const coordinate = i * step;
-      const pixel = (coordinate - center[x]) * scale + width / 2 + pan[0];
-      path([[pixel, bounds.top], [pixel, bounds.bottom]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
-    }
-    for (let i = Math.ceil(scene.bounds.min[y] / step); i <= Math.floor(scene.bounds.max[y] / step); i++) {
-      const coordinate = i * step;
-      const pixel = (center[y] - coordinate) * scale + height / 2 + pan[1];
-      path([[bounds.left, pixel], [bounds.right, pixel]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
+    const bounds = studioPlayground
+      ? rectangle(scene.bounds, studioColor.ink, studioColor.grass.top, 2)
+      : rectangle(scene.bounds, playful ? "#819e73" : color.boundary, playful ? "#cee5b6" : "#dfe8f4");
+    if (!studioPlayground) {
+      for (let i = Math.ceil(scene.bounds.min[x] / step); i <= Math.floor(scene.bounds.max[x] / step); i++) {
+        const coordinate = i * step;
+        const pixel = (coordinate - center[x]) * scale + width / 2 + pan[0];
+        path([[pixel, bounds.top], [pixel, bounds.bottom]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
+      }
+      for (let i = Math.ceil(scene.bounds.min[y] / step); i <= Math.floor(scene.bounds.max[y] / step); i++) {
+        const coordinate = i * step;
+        const pixel = (center[y] - coordinate) * scale + height / 2 + pan[1];
+        path([[bounds.left, pixel], [bounds.right, pixel]], playful ? "#bbd4a5" : i % 5 === 0 ? color.majorGrid : color.grid);
+      }
     }
     if (y === 2 && scene.max_altitude > scene.bounds.min[y] && scene.max_altitude < scene.bounds.max[y]) {
       const altitude = (center[y] - scene.max_altitude) * scale + height / 2 + pan[1];
@@ -103,15 +110,18 @@ export function Orthographic(props: CanvasSceneProps) {
     for (const obstacle of scene.obstacles) {
       const active = obstacle.id === selection;
       const box = active && drag.current?.target === "obstacle" && drag.current.bounds ? drag.current.bounds : obstacle;
-      const rect = rectangle(box, active ? "#394fb9" : playful ? "#ac7359" : color.boundary,
-        active ? "#b0baf0" : playful ? "#efb399" : "#a0afd166");
+      const rect = studioPlayground
+        ? rectangle(box, active ? "#3447D4" : studioColor.ink, y === 2 ? studioColor.obstacle.front : studioColor.obstacle.top, 2)
+        : rectangle(box, active ? "#394fb9" : playful ? "#ac7359" : color.boundary,
+          active ? "#b0baf0" : playful ? "#efb399" : "#a0afd166");
       if (active && onTransformObstacle && transform === "scale") dot([rect.right, rect.top], color.ranks[0], 4);
     }
     explored?.forEach((point) => dot(position(point), `${color.search}72`, 1.6));
     for (const route of shown) {
-      const tint = routeColor(route.rank);
-      const recommendedPath = route.id === recommended;
-      path(route.waypoints.map(position), tint, route.id === (selected ?? recommended) ? 3 : 1.8, recommendedPath ? [] : [6, 5]);
+      const { color: tint, pattern } = routeStroke(route.rank, route.id === recommended, studioPlayground);
+      const emphasis = route.id === (selected ?? recommended);
+      const weight = studioPlayground ? (emphasis ? 4 : 2.5) : (emphasis ? 3 : 1.8);
+      path(route.waypoints.map(position), tint, weight, routeDashes[pattern]);
       route.waypoints.slice(1, -1).forEach((waypoint) => dot(position(waypoint), tint, 3));
     }
     if (draft) {
@@ -150,9 +160,17 @@ export function Orthographic(props: CanvasSceneProps) {
       const point = position(scene[endpoint]);
       const marker: ScreenPoint = active && drag.current
         ? [point[0] + drag.current.to[0] - drag.current.from[0], point[1] + drag.current.to[1] - drag.current.from[1]] : point;
-      dot(marker, color[endpoint], 5.5);
-      context.font = "700 10px monospace";
-      context.fillText(endpoint.toUpperCase(), marker[0] + 10, marker[1] - 8);
+      if (studioPlayground) {
+        dot(marker, studioColor.ink, 7);
+        dot(marker, studioColor[endpoint], 5);
+        context.fillStyle = studioColor.ink;
+        context.font = '800 13px "Bricolage Grotesque", sans-serif';
+        context.fillText(endpoint === "start" ? "Start" : "Goal", marker[0] + 10, marker[1] - 8);
+      } else {
+        dot(marker, color[endpoint], 5.5);
+        context.font = "700 10px monospace";
+        context.fillText(endpoint.toUpperCase(), marker[0] + 10, marker[1] - 8);
+      }
     }
     if (playback) {
       const { point, direction } = playbackPose(playback);
